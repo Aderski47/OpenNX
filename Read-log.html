@@ -1,0 +1,25 @@
+<!doctype html><html lang=en><meta charset=utf-8><title>OpenNX / Launch log</title>
+<meta name=viewport content="width=device-width, initial-scale=1">
+<style>body{background:#141617;color:#f7f7f4;font:16px system-ui;margin:8vh auto;max-width:880px;padding:0 5vw}small{color:#ff963b;font:14px monospace;letter-spacing:2px}p{color:#bfc1c3;line-height:1.6}input::file-selector-button{background:#ff963b;border:none;padding:13px 19px;margin-right:14px;font-weight:bold;cursor:pointer}table{border-collapse:collapse;width:100%;font:14px monospace}td,th{padding:12px 6px;text-align:left;border-bottom:1px solid #424344}th{color:#bbb}div{overflow:auto}</style>
+<small>OPENNX &nbsp; / &nbsp; 0.1.1</small><h1>SD launch log</h1>
+<p>Choose OPENNX/BOOT.LOG from the test card. This viewer runs locally. Each row shows one script invocation. Repeated boot IDs may indicate several launches within one kernel session.</p>
+<input type=file id=file><h3 id=result></h3><div><table><thead><tr><th>#</th><th>Camera time · UTC</th><th>Uptime (s)</th><th>Boot ID (short)</th></tr></thead><tbody id=rows></tbody></table></div>
+<p>Compare this count with the switches and wake events you recorded. A missing row alone cannot tell us whether the script was skipped or the write failed.</p>
+<script>
+const el=id=>document.getElementById(id)
+el('file').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return
+ el('rows').replaceChildren()
+ if(f.size>70000){el('result').textContent='Unexpected file size. Select BOOT.LOG.';return}
+ let count=0,bad=0,ids=new Set()
+ for(const line of (await f.text()).split(/\r?\n/)){
+ if(!line)continue
+ const a=line.split('|')
+ if(!['OpenNX-0.1.0','OpenNX-0.1.1'].includes(a[0])||a.length!==4){bad++;continue}
+ if(a[3]&&a[3]!=='unknown')ids.add(a[3])
+ let row=el('rows').insertRow()
+ for(let v of [++count,a[1],a[2],a[3].slice(0,8)])row.insertCell().textContent=v
+ }
+ el('result').textContent=count+' launches   ·   '+ids.size+' distinct known boot IDs   ·   '+bad+' unrecognized lines'
+}
+</script></html>

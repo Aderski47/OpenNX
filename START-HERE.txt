@@ -1,0 +1,63 @@
+OpenNX 0.1.1 | NX2000 startup test | MIT
+Target for first tests is Samsung NX2000 firmware 1.18.
+No physical camera has been tested by this project. No update is required
+to inspect the source. Check your firmware version before experimenting.
+If yours differs, record that version and confirm compatibility separately.
+
+Goal
+Find out when Samsung's existing SD startup mechanism invokes autoexec.sh.
+A launch appends a line to OPENNX/BOOT.LOG and exits. No on-screen change
+is expected. No firmware flashing, settings changes, service mode files,
+network services, installed applications or persistent background processes.
+The stock camera still starts itself. This build cannot force the firmware
+to call the script on a resume, nor prove a cold boot just from a switch.
+
+Card setup
+1. Use a spare, writable, camera-readable card. Back up any existing files.
+   Keep your shooting card separate. Avoid other scripts and service files.
+2. Extract this ZIP on the computer. Copy only the two items INSIDE SD_ROOT
+   to the top level of the card, alongside DCIM. Do not overwrite any
+   existing startup script. For example, if the card is E, expect
+   E:\autoexec.sh and E:\OPENNX\ENABLE.TXT
+   Keep the supplied filenames and Linux LF line endings. Do not resave
+   these files with a text editor that adds a Windows .txt suffix or BOM.
+3. Eject the card from Windows. With the camera off, insert it. Switch on
+   normally and wait for the camera to be ready. Switch off normally and
+   wait for all card activity to stop before removing it.
+4. Open Read-log.html on your computer and select OPENNX/BOOT.LOG. The
+   file is plain text and you can also inspect it in a text editor.
+5. If no log appears, check layout, card write protection, available space
+   and firmware. Try a fresh start with a fully charged battery inserted
+   while the camera is switched off. If still blank, stop here. The SD
+   trigger or card path may differ. Do not add random service files.
+
+Repeatability
+Record the first launch. Then leave the same card inserted for five
+normal switch cycles. Wait for full shutdown between each. Check how
+many new rows appeared. Separately try three standby/wake events with
+one initial switch-on. Note any delays, errors or shutdown problems.
+An entry records one script call. Card removal between tests may itself
+change power behaviour. Different boot IDs support a new kernel session.
+A repeated ID or missing ID alone cannot prove the cause. The camera clock
+may be wrong. Writes stop once the previous log size reaches 65,408 bytes.
+Archive the log on the PC and remove it from the card to resume logging.
+
+Undo
+Power down and wait until writing stops. Use the clean shooting card.
+To disable logging on the test card, rename OPENNX/ENABLE.TXT to DISABLE.TXT.
+To remove the test, archive the log then remove only this package's
+autoexec.sh and OPENNX folder from the card. Leave DCIM alone.
+
+Development
+The complete camera-side source is SD_ROOT/autoexec.sh. It assumes
+/bin/sh, /mnt/mmc and the usual date and wc utilities. The activation
+file prevents accidental logging with an incomplete installation.
+Run python3 check.py under Linux with dash for isolated tests. These
+simulate the SD path only. They do not emulate Samsung firmware.
+The next milestone is to establish the activation and resume behaviour
+before adding any live display code. Use a separate test card throughout.
+
+Community references
+https://github.com/xuemingyu2009-tech/nx2000-leica-m11-firmware
+https://github.com/ajavamind/Multi-NX-Camera-Control
+Only the startup convention is used. No third-party camera binaries are included.

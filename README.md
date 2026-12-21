@@ -1,2 +1,52 @@
 # OpenNX
 Open-source Samsung NX2000 cinema camera modification
+
+**0.1.1 | Hardware test build | MIT**
+
+OpenNX starts with one question. When does the NX2000 run a script from a removable SD card? This diagnostic writes a short receipt when Samsung's startup mechanism invokes it and immediately exits. It cannot guarantee that every power switch cycle or wake will invoke the script.
+
+The long-term goal is a lightweight cinema interface for the NX2000. This build contains no new menus, recording modes or exposure controls.
+
+## Try the diagnostic
+
+1. Check your camera model and firmware. The initial target is **NX2000 1.18**. No real camera result has been recorded yet.
+2. Use a spare writable card already readable by the camera. Keep important footage on a different card. Back up the test card first.
+3. Extract the release ZIP on your computer. Copy the **contents** of [SD_ROOT](SD_ROOT) to the card root beside DCIM. Never overwrite another startup script or mix this with other mods.
+4. With the camera off, insert the card. Switch on normally, wait until ready, then switch off and wait until writing stops. No screen change is expected.
+5. On your computer, open Read-log.html and choose OPENNX/BOOT.LOG. The viewer runs offline. Each valid row represents one invocation. The time relies on the camera clock.
+
+If the log is missing, see [the test procedure](START-HERE.txt). A missing row can also mean that writing failed. Keep normal power cycles and standby trials separate. Stop testing if shutdown, playback or recording behaves unexpectedly.
+
+## Return to stock
+
+Power down fully, wait for card activity to stop and use a clean card. To remove OpenNX, archive the log and remove only the supplied autoexec.sh and OPENNX directory. Renaming ENABLE.TXT to DISABLE.TXT suppresses logging but leaves the script on the card.
+
+## What touches the camera
+
+Read [the entire script](SD_ROOT/autoexec.sh). The intended write target is /mnt/mmc/OPENNX/BOOT.LOG. It reads kernel uptime and boot ID when available. No service files, network listener, firmware installer or resident process is included. The actual SD path and firmware launch behaviour are still hardware assumptions. Avoid sharing raw logs publicly because they contain timestamps and boot identifiers.
+
+## Development
+
+Run the following from the repository root in Linux with Python 3.10+, dash and Node.js. Only Python's standard library is required for the build. Windows users can unpack the release without installing dependencies.
+
+```sh
+python3 check.py
+python3 build.py
+node test-viewer.js
+```
+
+The build creates a reproducible ZIP and SHA-256 file in dist. CI runs on pushes and pull requests and uploads the tested files as a workflow artifact. A maintainer can publish those files from the matching tag after checking the result. No automatic publishing or device flashing.
+
+## Evidence and scope
+
+| Check | Status |
+|---|---|
+| Temporary-directory launch tests | Passed locally |
+| Offline log viewer parsing | Covered by host tests |
+| Firmware 1.18 cold startup | Awaiting camera |
+| Repeated power switching and standby | Awaiting camera |
+| Clean-card comparison | Awaiting camera |
+
+Use the hardware report form for counts, firmware and anomalies. The next milestone is repeatable starts without interference with recording or shutdown. Separate wake handling depends on those results.
+
+Community references for the startup convention include [Multi-NX](https://github.com/ajavamind/Multi-NX-Camera-Control) and [NX2000 M11 overlay](https://github.com/xuemingyu2009-tech/nx2000-leica-m11-firmware). This independent project includes no third-party camera binaries. Samsung has not endorsed it.

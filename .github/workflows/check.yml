@@ -1,0 +1,29 @@
+name: OpenNX host checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Exercise launch script and log reader
+        run: |
+          dash -n SD_ROOT/autoexec.sh
+          python3 check.py
+          node test-viewer.js
+      - name: Verify reproducible archive
+        run: |
+          python3 build.py
+          cp dist/*.sha256 first.sha256
+          python3 build.py
+          cd dist
+          sha256sum -c ../first.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenNX-SD-test
+          path: dist/*
+          if-no-files-found: error
