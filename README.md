@@ -1,5 +1,7 @@
 # OpenNX
 
+[Alpha 8 experimental controls](alpha8/README.md) can change saved shooting settings on APPLY. Idle testing only. Hardware verification pending.
+
 [Alpha 7 cinema dashboard](alpha7/README.md) combines refreshable M/P and shutter readings with separate last-clip metadata. Read-only, hardware test pending.
 
 [Alpha 6 manual calibration](alpha6/README.md) compares read-only preference samples. Alpha 5 reported P when Manual was selected. Treat its mode and shutter readings as unreliable.
