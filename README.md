@@ -1,5 +1,7 @@
 # OpenNX
 
+[Alpha 5 Clip Check](alpha5/README.md) reads MP4 timing and samples saved preferences. Experimental, read-only and pending hardware validation.
+
 [Alpha 4 Fn trial](alpha4/README.md) adds HIDE and reopen for 60 seconds. Alpha 3 visibility and touch confirmed on one NX2000.
 
 [Alpha 3 visibility trial](alpha3/README.md) sends opaque pixels. Alpha 2 received a tap while invisible. Avoid rerunning Alpha 2.
