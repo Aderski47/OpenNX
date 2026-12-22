@@ -1,5 +1,7 @@
 # OpenNX
 
+[Offline scopes viewer](scopes/OpenNX-Scopes.html) for browser video analysis. [Alpha 9 shutter trial](alpha9/README.md) recognizes additional saved shutter codes. Hardware activation unconfirmed. Test only while idle.
+
 [Alpha 8 experimental controls](alpha8/README.md) can change saved shooting settings on APPLY. Idle testing only. Hardware verification pending.
 
 [Alpha 7 cinema dashboard](alpha7/README.md) combines refreshable M/P and shutter readings with separate last-clip metadata. Read-only, hardware test pending.

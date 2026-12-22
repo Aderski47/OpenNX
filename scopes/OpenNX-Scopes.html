@@ -1,0 +1,84 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>OpenNX • Exposure monitor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c0e11;color:#edf0f4;font:15px system-ui;max-width:1260px;margin:auto;padding:3vw}header,section,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:22px}h1{font-size:21px;margin:0;letter-spacing:-.6px}b,output{color:#ffb653}small,p,summary{color:#b4beca;line-height:1.6}button,.file,select{background:#252a31;color:#fff;font:600 14px system-ui;padding:11px 15px;border:1px solid #373d46;border-radius:6px;cursor:pointer}.file{background:#ffb653;color:#15171b}input{accent-color:#ffb653;vertical-align:middle}main{display:grid;grid-template-columns:2fr 1fr;gap:16px}article{background:#16191e;border:1px solid #292d33;border-radius:10px;overflow:hidden}section{padding:14px}aside{display:grid;gap:16px}canvas{display:block;width:100%}#monitor{cursor:crosshair;max-height:65vh;width:auto;max-width:100%;margin:auto}.stage{background:#030404;display:grid;align-items:center;min-height:230px}#name{overflow-wrap:anywhere;flex:1}video{width:100%;max-height:58px;background:#111}summary{cursor:pointer}details{padding-top:14px}strong{font-size:13px;letter-spacing:1.4px}#metrics{justify-content:space-between;font:14px monospace}#source{max-width:230px}button:disabled{opacity:.5}#hint{color:#ffb653} @media(max-width:850px){main{display:block}aside{margin-top:15px;grid-template-columns:1fr 1fr}}@media(max-width:550px){aside{grid-template-columns:1fr}}
+</style>
+<header><h1><b>OpenNX</b> / Exposure monitor</h1><div class=row><button id=demo>Test ramp</button><button id=live>Live input</button><select hidden id=source aria-label="Camera source"></select><button class=file id=openFile>Open MP4 or photo</button><input hidden type=file id=file accept="video/*,image/*"></div></header>
+<main><article><section><strong id=name>TEST RAMP</strong><small id=dim></small></section><div class=stage><canvas id=monitor></canvas></div><video hidden playsinline muted controls id=video></video>
+<section><label><input id=z type=checkbox checked> Zebras</label><select id=kind aria-label="Zebra mode"><option>Highlights ≥</option><option>Band ±3</option><option>Shadows ≤</option></select><input id=level aria-label="Zebra level" type=range min=0 max=100 value=95><output id=read>95%</output></section>
+<section id=metrics><span>Striped <b id=hot></b></span><span>RGB max <b id=peak></b></span><span>Spot <b id=spot></b></span></section>
+<section><small>Click the image for a 9 × 9 spot average. RGB max counts samples with any channel at 255.</small></section></article>
+<aside><article><section><strong>LUMA WAVEFORM</strong><small>Position →</small></section><canvas width=440 height=228 id=wave></canvas></article>
+<article><section><strong>HISTOGRAM</strong><small>Dark → Bright</small></section><canvas width=440 height=228 id=hist></canvas></article></aside></main>
+<p id=hint role=status></p>
+<details open><summary>How to read these scopes</summary><p>The waveform follows the scene from left to right. Height shows brightness. The histogram counts samples at each brightness level. Try 95% highlights to find bright areas, or 5% shadows to locate dark areas. The orange line marks your threshold. Stripes are a warning, not proof of sensor clipping.</p>
+<p>Local preview only. Video and photos stay on your device. Live input requires browser permission and an available video device. Check the selected device name before relying on its image. Stop the feed with Stop input. This tool cannot connect to an SD card as a live camera.</p>
+<p>Readings use browser-decoded RGB with Rec.709 luma weights, normalized to 0–100%, sampled up to 960 × 540. Scaling, browser color conversion, compression and capture-device overlays can change readings. These are display levels, not calibrated IRE, raw exposure or lux. The preview updates up to 12 times per second.</p></details>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),v=$('video'),m=$('monitor'),c=m.getContext('2d',{willReadFrequently:true}),H=$('hist'),W=$('wave'),r=$('level'),k=$('kind'),z=$('z'),s=$('source');
+let src=null,stream=null,url=null,token=0,pos=[.5,.5],last=0;
+function grid(canvas){
+ const a=canvas.getContext('2d');a.fillStyle='#101318';a.fillRect(0,0,440,228);a.font='12px monospace';
+ for(let j=0;j<=4;j++){a.fillStyle='#333943';a.fillRect(36,12+j*50,384,1);a.fillRect(36+j*96,12,1,200);a.fillStyle='#abb7c7';if(canvas===W)a.fillText(100-j*25,5,16+j*50);else a.fillText(j*25,30+j*96,225)}
+ return a
+}
+function draw(){
+ const w=m.width,h=m.height;if(!w||!h)return;
+ if(src===v&&v.readyState<2)return;
+ c.fillStyle='#000';c.fillRect(0,0,w,h);
+ if(src)c.drawImage(src,0,0,w,h);else for(let i=0;i<256;i++){c.fillStyle='rgb('+i+','+i+','+i+')';c.fillRect(i*3,0,3,h)}
+ const im=c.getImageData(0,0,w,h),p=im.data,bins=new Uint32Array(256),map=new Uint32Array(384*201),t=+r.value,mode=k.selectedIndex;
+ let hot=0,peak=0,sum=0,n=0;const X=Math.round(pos[0]*(w-1)),Y=Math.round(pos[1]*(h-1));
+ for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
+  let val=(2126*p[i]+7152*p[i+1]+722*p[i+2])/10000,L=val*100/255;
+  bins[Math.round(val)]++;map[Math.round(200-2*L)*384+Math.floor(x*384/w)]++;
+  if(Math.max(p[i],p[i+1],p[i+2])===255)peak++;
+  if(Math.abs(x-X)<=4&&Math.abs(y-Y)<=4){sum+=L;n++}
+  if(mode===0?L>=t:mode===1?Math.abs(L-t)<=3:L<=t){
+   hot++;if(z.checked){const b=((x+y)%14)<7;p[i]=b?255:12;p[i+1]=b?186:15;p[i+2]=b?55:21}
+  }
+ }
+ c.putImageData(im,0,0);c.strokeStyle='#000';c.lineWidth=3;c.strokeRect(X-5,Y-5,10,10);c.strokeStyle='#fff';c.lineWidth=1;c.strokeRect(X-5,Y-5,10,10);
+ const a=grid(W),g=grid(H);
+ for(let i=0;i<map.length;i++)if(map[i]){a.fillStyle='rgba(121,233,206,'+Math.min(1,.28+.15*Math.log2(map[i]))+')';a.fillRect(36+i%384,12+Math.floor(i/384),1,1)}
+ const max=Math.max(...bins);g.fillStyle='#92c8fe';
+ bins.forEach((b,i)=>g.fillRect(36+1.5*i,212,1.5,-198*b/max));
+ a.fillStyle=g.fillStyle='#ffb653';a.fillRect(36,212-t*2,384,1);g.fillRect(36+3.84*t,12,1,200);
+ $('read').textContent=t+'%';$('hot').textContent=z.checked?(hot*100/w/h).toFixed(2)+'%':'Off';$('peak').textContent=(peak*100/w/h).toFixed(2)+'%';$('spot').textContent=(sum/n).toFixed(1)+'%'
+}
+function show(obj,w,h,title){
+ if(!w||!h)return;
+ src=obj;const scale=Math.min(1,960/w,540/h);m.width=Math.max(1,Math.round(w*scale));m.height=Math.max(1,Math.round(h*scale));$('name').textContent=title;$('dim').textContent=w+' × '+h;$('hint').textContent='';draw()
+}
+function reset(){
+ token++;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;v.pause();v.onloadeddata=v.onerror=null;v.srcObject=null;v.removeAttribute('src');v.load();v.hidden=true;
+ if(url)URL.revokeObjectURL(url);url=null;s.hidden=true;$('live').textContent='Live input';show(null,768,360,'TEST RAMP')
+}
+function loadFile(f){
+ if(!f)return;reset();const id=token;url=URL.createObjectURL(f);
+ const fail=()=>{if(id===token){reset();$('hint').textContent='Cannot decode this file. Try Chrome or Edge with an H.264 MP4 or JPEG.'}};
+ if(f.type.startsWith('image/')){const img=new Image();img.onload=()=>{if(id===token)show(img,img.width,img.height,f.name)};img.onerror=fail;img.src=url}
+ else{v.onloadeddata=()=>{if(id===token){v.hidden=false;show(v,v.videoWidth,v.videoHeight,f.name);
+const repaint=()=>{if(id===token&&src===v&&v.readyState>=2)draw()};
+v.requestVideoFrameCallback?.(repaint);setTimeout(repaint,150);setTimeout(repaint,450)}};v.onerror=fail;v.src=url}
+}
+async function live(device){
+ reset();const id=token;
+ try{
+  const feed=await navigator.mediaDevices.getUserMedia({video:device?{deviceId:{exact:device}}:true,audio:false});
+  if(id!==token){feed.getTracks().forEach(t=>t.stop());return}
+  stream=feed;v.srcObject=feed;$('live').textContent='Stop input';await v.play();if(id!==token)return;
+  const track=feed.getVideoTracks()[0];show(v,v.videoWidth,v.videoHeight,track.label||'Live input');
+  track.onended=()=>{if(id===token)reset()};
+  const devices=await navigator.mediaDevices.enumerateDevices();if(id!==token)return;
+  s.replaceChildren(...devices.filter(d=>d.kind==='videoinput').map(d=>new Option(d.label||'Video input',d.deviceId)));s.value=track.getSettings().deviceId;s.hidden=false
+ }catch(e){if(id===token){reset();$('hint').textContent='Live input unavailable. Check browser permissions or open a recorded clip.'}}
+}
+$('openFile').onclick=()=>$('file').click();$('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
+$('demo').onclick=reset;$('live').onclick=()=>stream?reset():live();s.onchange=()=>live(s.value);
+r.oninput=z.onchange=draw;k.onchange=()=>{r.value=[95,70,5][k.selectedIndex];draw()};
+m.onclick=e=>{const a=m.getBoundingClientRect();pos=[(e.clientX-a.left)/a.width,(e.clientY-a.top)/a.height];draw()};
+v.onseeked=v.onpause=()=>{if(src===v&&v.readyState>=2){draw();setTimeout(()=>{if(src===v&&v.readyState>=2)draw()},120)}};
+function tick(t){if(src===v&&!v.paused&&t-last>83){draw();last=t}requestAnimationFrame(tick)}
+window.addEventListener('pagehide',reset);reset();requestAnimationFrame(tick)
+</script></html>
