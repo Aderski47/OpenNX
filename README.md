@@ -1,4 +1,7 @@
 # OpenNX
+
+**[Cinema 0.2.0 alpha 1](cinema/README.md)** — Experimental dark Fn panel, framing guides and separate JPEG processor. Hardware testing pending. The root SD_ROOT remains the 0.1.1 diagnostic.
+
 Open-source Samsung NX2000 cinema camera modification
 
 **0.1.1 | Hardware test build | MIT**
