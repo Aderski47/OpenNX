@@ -1,5 +1,7 @@
 # OpenNX
 
+[Alpha 4 Fn trial](alpha4/README.md) adds HIDE and reopen for 60 seconds. Alpha 3 visibility and touch confirmed on one NX2000.
+
 [Alpha 3 visibility trial](alpha3/README.md) sends opaque pixels. Alpha 2 received a tap while invisible. Avoid rerunning Alpha 2.
 
 [Cinema Alpha 2 touch trial](alpha2/README.md) tests a single temporary panel after a successful D1 check. Hardware validation pending.
