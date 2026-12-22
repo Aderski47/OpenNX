@@ -1,5 +1,7 @@
 # OpenNX
 
+[Alpha 6 manual calibration](alpha6/README.md) compares read-only preference samples. Alpha 5 reported P when Manual was selected. Treat its mode and shutter readings as unreliable.
+
 [Alpha 5 Clip Check](alpha5/README.md) reads MP4 timing and samples saved preferences. Experimental, read-only and pending hardware validation.
 
 [Alpha 4 Fn trial](alpha4/README.md) adds HIDE and reopen for 60 seconds. Alpha 3 visibility and touch confirmed on one NX2000.
