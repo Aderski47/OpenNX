@@ -1,0 +1,133 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenNX Bench • NX2000</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:4vw;max-width:1080px;background:#0b0e12;color:#eef1f5;font:16px/1.5 system-ui}
+header,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #343a42;padding-bottom:20px}
+strong,small{letter-spacing:1.6px;color:#ffbc55}h1{font-size:clamp(26px,4vw,44px);line-height:1.12;letter-spacing:-1.4px;margin:30px 0 8px}
+p,summary,td{color:#b8c2ce}section{margin:18px 0;border:1px solid #333a43;border-radius:12px;padding:20px;background:#15191f}h2{font-size:19px;margin:0}
+button{border:0;border-radius:6px;padding:12px 16px;color:white;background:#303844;font:600 14px system-ui;cursor:pointer}
+button:hover{filter:brightness(1.2)}button:disabled{opacity:.5;cursor:default}.key{background:#ffb34c;color:#201909}
+pre{background:#0c0f14;color:#beecda;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 monospace;padding:16px;border-radius:6px}
+table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}th,td{padding:10px;border-bottom:1px solid #303844;white-space:nowrap}#message{color:#ffbc55}
+</style>
+<header><strong>OpenNX &nbsp; / &nbsp; BENCH</strong><small>NX2000 &nbsp; · &nbsp; OFFLINE</small></header>
+<h1>Check the camera’s readings</h1>
+<p>Read saved logs and JPEG metadata from a card or USB drive. No camera commands, network requests or changes to your files.</p>
+<section><div class=row><h2>01 &nbsp; Camera logs</h2><div>
+<button id=folder>Open OPENNX folder</button> <button id=logs>Choose log files</button></div></div>
+<input hidden id=logfiles type=file multiple accept=".txt,.log">
+<p>Choose the OPENNX folder on your camera drive, or select individual LOG and RUN files. For Alpha 10, sample a dark surface, a bright wall, then the dark surface again.</p>
+<pre id=reading>No logs selected.</pre></section>
+<section><div class=row><h2>02 &nbsp; Actual still settings</h2><button id=photos>Choose original JPEGs</button></div>
+<input hidden id=jpg type=file accept=".jpg,.jpeg" multiple>
+<p>Use straight-from-camera photos in capture order. Compare ExposureTime, ISO and aperture against the settings you selected. Movie shutter cannot be verified from a still.</p>
+<div style="overflow:auto"><table><thead><tr><th>Sample</th><th>Camera</th><th>Exposure</th><th>Aperture</th><th>ISO</th><th>Focal length</th></tr></thead><tbody id=rows></tbody></table></div>
+<p id=delta></p></section>
+<div class=row><button id=reset>Clear</button><button class=key id=save disabled>Save report</button></div>
+<p role=status id=message></p>
+<details><summary>What is in the report?</summary><p>Only the displayed summaries, including numeric camera readings. No image, GPS location, serial number, file path or raw log is exported. Saving downloads a text file to your PC. Choose a destination away from the camera. To share it, attach the text file in chat.</p></details>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let logs=[],shots=[],delta='';
+function metadata(buffer){
+ const d=new DataView(buffer),len=d.byteLength;
+ if(d.getUint16(0)!==0xffd8)throw Error('Not a JPEG');
+ let p=2;
+ while(p+4<=len){
+  if(d.getUint8(p++)!==255)break;
+  while(p<len&&d.getUint8(p)===255)p++;
+  const marker=d.getUint8(p++);
+  if(marker===218||marker===217)break;
+  const size=d.getUint16(p),end=p+size;
+  if(size<2||end>len)break;
+  if(marker===225&&size>=16&&d.getUint32(p+2)===0x45786966&&d.getUint16(p+6)===0){
+   const base=p+8,order=d.getUint16(base),le=order===0x4949;
+   if(!le&&order!==0x4d4d)break;
+   const guard=(n,k)=>{if(n<base||n+k>end)throw Error('Bad offset');return n};
+   const u16=n=>d.getUint16(guard(n,2),le),u32=n=>d.getUint32(guard(n,4),le);
+   if(u16(base+2)!==42)break;
+   const out={};
+   function read(off,sub){
+    let a=base+off,count=u16(a);if(count>1024)throw Error('Invalid directory');
+    for(let i=0;i<count;i++){
+     let e=guard(a+2+12*i,12),tag=u16(e),type=u16(e+2),n=u32(e+4),b=e+8;
+     if(tag===0x8769&&!sub&&type===4&&n===1){read(u32(b),true);continue}
+     if(tag===0x110&&type===2&&n>0&&n<=80){
+      const ptr=guard(n<=4?b:base+u32(b),n);
+      out.model=/NX[ -]?2000/i.test(new TextDecoder().decode(new Uint8Array(buffer,ptr,n)))?'NX2000':'Other';continue;
+     }
+     if(tag===0x8827&&type===3&&n===1)out.iso=u16(b);
+     if(type===5&&n===1&&[0x829a,0x829d,0x920a].includes(tag)){
+      const ptr=base+u32(b),den=u32(ptr+4),num=u32(ptr);
+      if(den&&num)out[tag]=num/den;
+     }
+    }
+   }
+   read(u32(base+4),false);return out;
+  }
+  p=end;
+ }
+ return {};
+}
+const fmt=n=>Number(n.toFixed(3));
+function describe(t){
+ const out=['Alpha '+(t.match(/OpenNX A(\d+)/)?.[1]||'unknown')+(/END exit=0/.test(t)?' · clean exit':' · no clean exit recorded')];
+ const tests=Array.from(t.matchAll(/Screen test (\d+) mean=([\d.]+)% min=(\d+) max=(\d+)/g));
+ if(t.includes('JPEG decoded='))out.push('JPEG decode '+(t.match(/JPEG decoded=[01]/g).at(-1).endsWith('1')?'OK':'unavailable'));
+ if(tests.length){
+  out.push('Display samples '+tests.map(m=>m[2]+'%').join(' → '));
+  if(tests.length>=3){
+   const [a,b,c]=tests.slice(0,3).map(m=>Number(m[2]));
+   out.push('First three samples, middle minus darker-pair average '+(b-(a+c)/2).toFixed(2)+' percentage points.');
+   out.push(a===b&&b===c?'Flat reading. Live scene access unconfirmed.':'Check for a rise and return. Graphics can affect this reading.');
+  }
+ }else if(t.includes('OpenNX A10'))out.push('No screen sample received.');
+ const prefs=Array.from(t.matchAll(/expert=([A-Z?]+) shutter=([~0-9/.-]+) ISO=([0-9]+|Auto) WB=(Daylight|Cloudy|Auto|Tungsten|Custom|Fluor [WND]|--)/g));
+ if(prefs.length)out.push('Last saved values · '+prefs.at(-1).slice(1).join(' / '));
+ const clips=Array.from(t.matchAll(/(\d+\.\d+) fps \| (\d+ x \d+)/g));
+ if(clips.length)out.push('Last clip · '+clips.at(-1)[1]+' fps / '+clips.at(-1)[2]);
+ const requests=Array.from(t.matchAll(/Confirmed request (Manual|Program|1\/50 s|1\/100 s)/g));
+ if(requests.length)out.push('Requested · '+requests.map(m=>m[1]).join(', '));
+ const checks=Array.from(t.matchAll(/Command ok=(\d) preference match=(\d)/g));
+ if(checks.length)out.push('Saved matches · '+checks.filter(m=>m[1]==='1'&&m[2]==='1').length+'/'+checks.length+' (sensor exposure unverified)');
+ return out.join('\n');
+}
+function render(){
+ $('reading').textContent=logs.join('\n\n')||'No logs selected.';$('rows').replaceChildren();
+ for(const shot of shots){const tr=document.createElement('tr');for(const x of shot){const td=document.createElement('td');td.textContent=x;tr.append(td)}$('rows').append(tr)}
+ $('delta').textContent=delta;$('save').disabled=!logs.length&&!shots.length;
+}
+async function getLogs(list){
+ const files=Array.from(list).filter(f=>/^(A\d+(LOG|RUN)|DEBUG)(\(\d+\))?\.txt$/i.test(f.name)).sort((a,b)=>b.lastModified-a.lastModified).slice(0,10);
+ logs=[];for(const f of files){if(f.size<=262144)logs.push(describe(await f.text()))}
+ $('message').textContent=logs.length?'Log summary ready.':'No supported OpenNX logs. Select A10LOG.TXT or A10RUN.TXT.';render()
+}
+$('folder').onclick=async()=>{try{
+ if(!window.showDirectoryPicker){$('logfiles').click();return}
+ const dir=await window.showDirectoryPicker({mode:'read'});
+ if(dir.name.toUpperCase()!=='OPENNX')throw Error();
+ const files=[];for await(const [name,h] of dir.entries())if(h.kind==='file'&&/^(A\d+(LOG|RUN)|DEBUG)\.txt$/i.test(name))files.push(await h.getFile());
+ await getLogs(files)
+}catch(e){$('message').textContent='Select just the OPENNX folder, or use Choose log files.'}};
+$('logs').onclick=()=>$('logfiles').click();$('photos').onclick=()=>$('jpg').click();
+$('logfiles').onchange=async e=>{try{await getLogs(e.target.files)}catch{$('message').textContent='Drive unavailable. Copy the logs to your PC and retry.'}e.target.value=''};
+$('jpg').onchange=async e=>{
+ const files=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})).slice(0,12);
+ shots=[];delta='';let times=[];
+ for(const f of files){
+  let ex={};try{ex=metadata(await f.slice(0,2097152).arrayBuffer())}catch{}
+  let t=ex[0x829a];times.push(t);
+  shots.push([shots.length+1,ex.model||'—',t?(t<1?'1/'+fmt(1/t):fmt(t))+' s':'—',ex[0x829d]?'f/'+fmt(ex[0x829d]):'—',ex.iso||'—',ex[0x920a]?fmt(ex[0x920a])+' mm':'—'])
+ }
+ if(times[0]&&times[1])delta='Sample 2 exposure time is '+fmt(times[1]/times[0])+'× sample 1. Shutter difference '+Math.log2(times[1]/times[0]).toFixed(2)+' stops.';
+ $('message').textContent='Up to 12 photos, sorted by filename. A dash means no readable tag.';render();e.target.value='';
+};
+$('reset').onclick=()=>location.reload();
+$('save').onclick=()=>{
+ const lines=['OpenNX Bench • local report',...logs,'Sample | Camera | Exposure | Aperture | ISO | Lens',...shots.map(row=>row.join(' | ')),delta];
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));a.download='OpenNX-Report.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+};
+</script></html>

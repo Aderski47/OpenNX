@@ -1,5 +1,7 @@
 # OpenNX
 
+[OpenNX Bench](bench/OpenNX-Bench.html) runs locally on a computer. Download the HTML file and open it in a browser to compare logs and original JPEG metadata from a removable drive. It does not provide live camera control.
+
 [Alpha 10 exposure monitor](alpha10/README.md) displays saved JPEG scopes and separately tests screen brightness sampling. No live video scopes yet. Hardware testing pending.
 
 [Offline scopes viewer](scopes/OpenNX-Scopes.html) for browser video analysis. [Alpha 9 shutter trial](alpha9/README.md) recognizes additional saved shutter codes. Hardware activation unconfirmed. Test only while idle.
