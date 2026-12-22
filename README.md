@@ -1,5 +1,7 @@
 # OpenNX
 
+[Alpha 3 visibility trial](alpha3/README.md) sends opaque pixels. Alpha 2 received a tap while invisible. Avoid rerunning Alpha 2.
+
 [Cinema Alpha 2 touch trial](alpha2/README.md) tests a single temporary panel after a successful D1 check. Hardware validation pending.
 
 **Pause Cinema Alpha 1 testing.** Split overlays, unresponsive touch and unavailable REC were reported on an NX2000. Check stock operation first. [D1 display diagnostic](diagnostic/README.md) runs without the overlay.
