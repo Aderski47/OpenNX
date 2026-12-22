@@ -1,5 +1,7 @@
 # OpenNX
 
+[Cinema Alpha 2 touch trial](alpha2/README.md) tests a single temporary panel after a successful D1 check. Hardware validation pending.
+
 **Pause Cinema Alpha 1 testing.** Split overlays, unresponsive touch and unavailable REC were reported on an NX2000. Check stock operation first. [D1 display diagnostic](diagnostic/README.md) runs without the overlay.
 
 **[Cinema 0.2.0 alpha 1](cinema/README.md)** — Experimental dark Fn panel, framing guides and separate JPEG processor. Hardware testing pending. The root SD_ROOT remains the 0.1.1 diagnostic.
