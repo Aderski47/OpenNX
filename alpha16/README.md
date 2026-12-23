@@ -1,6 +1,6 @@
 # OpenNX Alpha 16 • Static recording mode check
 
-Experimental, one-shot NX2000 SD diagnostic. No exposure or movie preference changes, recording, network, display or firmware writes. It reads selected camcorder configuration keys and writes one text report on the SD card. Tested with simulated configuration files. Hardware validation pending.
+Experimental, one-shot NX2000 SD diagnostic. No exposure or movie preference changes, recording, network, display or firmware writes. It reads selected camcorder configuration keys and writes one text report on the SD card. Tested with simulated configuration files. [One NX2000 run completed.](results.md)
 
 ## Windows and camera
 
