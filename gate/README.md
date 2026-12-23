@@ -1,5 +1,7 @@
 # NX2000 • field of view test
 
+[Full HD 24 fps investigation and desktop clip checker](1080p24.md)
+
 [Version 1.18 movie preset findings](firmware-118.md) compare the application’s resolution and rate choices with four original recordings.
 
 Question: how much of a 3:2 still does each saved movie cover? This desktop test does not change the camera. No HDMI or SD launcher required.
