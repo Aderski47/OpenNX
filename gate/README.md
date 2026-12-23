@@ -29,3 +29,14 @@ With FFmpeg and FFprobe on PATH, run `py inspect_mode.py clip.MP4`. The script r
 For 24 fps tests, record a continuously moving subject alongside stationary detail. Check frame progression, elapsed real time, field of view versus a matched still, playback and shutdown. A conform of a 25 fps recording is a negative control because it passes the timing check but runs slow.
 
 For a full-field 3:2 experiment, 1728 × 1152 takes 108 × 72 = 7776 macroblocks per frame and 186624 per second at 24 fps. This fits the H.264 level 4.0 frame and processing rate limits (8192 and 245760, ITU-T H.264 Annex A). 1920 × 1280 needs 9600 per frame. Level limits alone cannot establish camera support, permitted buffer heights or field of view.
+
+## Driver check and VGA comparison
+
+The archived DRIMe IV kernel is a reference, not a verified match to the installed firmware. [Encoder initialization](https://github.com/atsidaev/samsung-nx-kernel/blob/780274609c6c874d08ea9007a53cfbb3231cefa5/drivers/media/video/drime4/mfc5x/mfc_enc.c#L1117-L1121) checks [framebuffer setup](https://github.com/atsidaev/samsung-nx-kernel/blob/780274609c6c874d08ea9007a53cfbb3231cefa5/drivers/media/video/drime4/mfc5x/mfc_dev.c#L697-L728). The H.264 switch rejects widths outside its list, including 1620 and 1728. For width 1920 it selects the 816 layout or otherwise the [1088 layout](https://github.com/atsidaev/samsung-nx-kernel/blob/780274609c6c874d08ea9007a53cfbb3231cefa5/arch/arm/mach-drime4/dev-mfc.c#L24-L88). Do not assume arbitrary height support. Encoder rate control alone cannot establish the sensor cadence.
+
+Generate the target with python chart.py > target.svg in a UTF-8 shell and render it to 1600 × 1000 PNG. Fill the 3:2 still with the bright target, keeping all four orange corners just inside. Keep the camera completely stationary, with fixed focus and zoom. Record a 3:2 photo and short Full HD and VGA movies. Use the same conditions in all modes.
+
+    python test_coverage.py target.png
+    python coverage.py photo.JPG fullhd.MP4 vga.MP4
+
+The bright-target edge check is unsuitable for ordinary dark scenes. Review the detected active dimensions. Compare both axes. Extra vertical coverage with lost width would identify a taller field in the stock VGA output, not prove an HD path. Lack of extra height cannot exclude an earlier full-height readout.
