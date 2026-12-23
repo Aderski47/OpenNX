@@ -1,6 +1,6 @@
 # OpenNX Alpha 15 • Movie mode comparison
 
-One-shot diagnostic, NX2000 1.18. ARM emulation tested. Physical test pending. This reads saved movie preferences and writes a log on microSD. It cannot enable open gate, change exposure or verify live sensor settings. Changes made in Samsung's menu persist as usual. Note your original movie size before starting.
+One-shot diagnostic, NX2000 1.18. ARM emulation tested. [Four-step test completed on one NX2000.](results.md) This reads saved movie preferences and writes a log on microSD. It cannot enable open gate, change exposure or verify live sensor settings. Changes made in Samsung's menu persist as usual. Note your original movie size before starting.
 
 1. Back up the card. Use a separate clean camera-formatted card. With power off copy the contents of SD_ROOT to the root, keeping autoexec.sh alongside OPENNX. Keep Alpha 14 separate.
 2. Boot normally. The panel should appear after about eight seconds. The amber words prompt you to choose a Samsung mode. They are not a live reading. Allow two minutes for the sequence. No recording, HDMI or extra computer software required.
