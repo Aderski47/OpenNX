@@ -1,5 +1,7 @@
 # OpenNX
 
+[Alpha 12 zebra check](alpha12/README.md) tests stripes with labeled synthetic bars and saved JPEGs. Hardware validation pending.
+
 [Alpha 11 Studio](alpha11/README.md) brings together saved preferences, still EXIF, movie timing and JPEG scopes. Read-only camera trial, hardware validation pending.
 
 [OpenNX Bench](bench/OpenNX-Bench.html) runs locally on a computer. Download the HTML file and open it in a browser to compare logs and original JPEG metadata from a removable drive. It does not provide live camera control.
