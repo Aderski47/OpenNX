@@ -21,3 +21,11 @@ For slightly blurred stationary scenes where feature matching fails, try the fol
     py patches.py still.webp fullhd.MP4 cinema.MP4
 
 This compares 120 × 80 patches at five positions in time. It also directly compares the two videos. The reference is rescaled to 1920 pixels across. Search is local within about 85 pixels of an equal-width centered crop. Use only for similar fields of view. Repeated textures, camera motion or focus changes can bias the fit. A successful result is an estimate of framing, not evidence of a particular sensor mode. Values slightly over 100% can reflect registration error. No files are uploaded.
+
+## Check an encoded mode
+
+With FFmpeg and FFprobe on PATH, run `py inspect_mode.py clip.MP4`. The script reads the initial H.264 sequence header and the video packet presentation timestamps. Use short progressive 4:2:0 clips. The initial coded grid includes codec alignment padding. It does not indicate sensor dimensions. Constant playback timestamps cannot establish sensor rate or rule out duplicated pictures and retiming.
+
+For 24 fps tests, record a continuously moving subject alongside stationary detail. Check frame progression, elapsed real time, field of view versus a matched still, playback and shutdown. A conform of a 25 fps recording is a negative control because it passes the timing check but runs slow.
+
+For a full-field 3:2 experiment, 1728 × 1152 takes 108 × 72 = 7776 macroblocks per frame and 186624 per second at 24 fps. This fits the H.264 level 4.0 frame and processing rate limits (8192 and 245760, ITU-T H.264 Annex A). 1920 × 1280 needs 9600 per frame. Level limits alone cannot establish camera support, permitted buffer heights or field of view.
