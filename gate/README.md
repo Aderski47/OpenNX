@@ -13,3 +13,11 @@ On Windows with Python 3 run from this directory:
 The tool matches image details at three points per clip and estimates width and height as percentages of the still's scene coverage. It rejects weak or inconsistent matches. Results assume no black bars, camera movement, significant distortion changes or focus breathing. Check the clips visually for these conditions. Percentages are estimates, not calibrated sensor readout measurements. Output fps is container metadata.
 
 At equal field width, a centered 16:9 crop keeps 84.375% of a 3:2 frame's height. 1920 × 810 keeps 63.28125%. These are geometric predictions only. If a 3:2 video retained the full still field at 1920 pixels wide, it would be 1920 × 1280. A resized or padded frame does not demonstrate open gate. A narrower recorded field cannot tell us which stage discarded the extra image. Firmware support remains unverified.
+
+## Near-equal-width cross-check
+
+For slightly blurred stationary scenes where feature matching fails, try the following with the 1080 clip first.
+
+    py patches.py still.webp fullhd.MP4 cinema.MP4
+
+This compares 120 × 80 patches at five positions in time. It also directly compares the two videos. The reference is rescaled to 1920 pixels across. Search is local within about 85 pixels of an equal-width centered crop. Use only for similar fields of view. Repeated textures, camera motion or focus changes can bias the fit. A successful result is an estimate of framing, not evidence of a particular sensor mode. Values slightly over 100% can reflect registration error. No files are uploaded.
