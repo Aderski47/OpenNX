@@ -1,5 +1,7 @@
 # NX2000 • field of view test
 
+[Version 1.18 movie preset findings](firmware-118.md) compare the application’s resolution and rate choices with four original recordings.
+
 Question: how much of a 3:2 still does each saved movie cover? This desktop test does not change the camera. No HDMI or SD launcher required.
 
 Fix the body on a stable support, zoom at 20 mm and focus manually. Fill the frame with a stationary textured scene in even light. Include detail all the way to the edges. Keep lens correction settings constant and stabilization off if available. Avoid repetitive grids, blank walls and screens. Capture a 5472 × 3648 JPEG, then short original 1920 × 1080 and 1920 × 810 movies without moving the camera. Optionally include 640 × 480 to check whether the lower resolution mode keeps more vertical scene content. Do not transcode.
