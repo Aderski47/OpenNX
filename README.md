@@ -1,5 +1,7 @@
 # OpenNX
 
+[Alpha 13 recording test](alpha13/README.md) adds two touch-through 2.35:1 guides and MP4 activity logging. Hardware validation pending.
+
 [Alpha 12 zebra check](alpha12/README.md) tests stripes with labeled synthetic bars and saved JPEGs. Hardware validation pending.
 
 [Alpha 11 Studio](alpha11/README.md) brings together saved preferences, still EXIF, movie timing and JPEG scopes. Read-only camera trial, hardware validation pending.
