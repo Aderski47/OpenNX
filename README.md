@@ -1,6 +1,8 @@
 # OpenNX
 
-[Alpha 13 recording test](alpha13/README.md) adds two touch-through 2.35:1 guides and MP4 activity logging. Hardware validation pending.
+[Alpha 14 Frame](alpha14/README.md) adds a framing menu, grid, crosshair, saved preferences and approximate MP4 write activity. ARM simulation passed. Hardware validation pending.
+
+[Alpha 13 recording test](alpha13/README.md) adds two touch-through 2.35:1 guides and MP4 activity logging. Guide visibility, touch, recording and shutdown confirmed on one NX2000.
 
 [Alpha 12 zebra check](alpha12/README.md) tests stripes with labeled synthetic bars and saved JPEGs. Hardware validation pending.
 
