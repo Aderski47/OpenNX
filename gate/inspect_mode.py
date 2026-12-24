@@ -20,11 +20,22 @@ def inspect(path):
     w,h=[16*(field(k)+1) for k in ('pic_width_in_mbs_minus1','pic_height_in_map_units_minus1')]
     l,r,t,b=[2*field('frame_crop_'+edge+'_offset') if field('frame_cropping_flag') else 0
              for edge in ('left','right','top','bottom')]
+    timing = {'status': 'no VUI'}
+    if field('vui_parameters_present_flag'):
+        timing['status'] = 'no timing information'
+        if field('timing_info_present_flag'):
+            units = field('num_units_in_tick')
+            scale = field('time_scale')
+            if units <= 0 or scale <= 0:
+                raise ValueError('Invalid SPS timing')
+            timing = dict(status='present', time_scale=scale, num_units_in_tick=units,
+                          fixed_frame_rate=bool(field('fixed_frame_rate_flag')),
+                          nominal_two_tick_fps=str(Fraction(scale, 2 * units)))
     pts=sorted(int(p['pts']) for p in info['packets'])
     steps=Counter(y-x for x,y in zip(pts,pts[1:]))
     dt=Fraction(s['time_base'])
     rate=str(1/(dt*min(steps))) if len(steps)==1 and min(steps)>0 else 'unknown or variable'
-    return dict(stream=s,first_sps_grid=[w,h],crop_lrtb=[l,r,t,b],first_sps_visible=[w-l-r,h-t-b],
+    return dict(stream=s,first_sps_timing=timing,first_sps_grid=[w,h],crop_lrtb=[l,r,t,b],first_sps_visible=[w-l-r,h-t-b],
         packets=len(pts),pts_intervals_ticks=dict(steps),constant_playback_fps=rate)
 
 if __name__=='__main__':

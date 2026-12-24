@@ -22,6 +22,7 @@ def check(candidate, reference=None):
     stream = meta['stream']
     size = [stream['width'], stream['height']]
     rate = meta['constant_playback_fps']
+    timing = meta['first_sps_timing']
     seq = frames(candidate)
     match = None
     if reference is not None:
@@ -33,11 +34,13 @@ def check(candidate, reference=None):
         verdict = 'Outside exact 1920x1080 24 fps target'
     elif match:
         verdict = 'Same decoded sequence as 25 fps reference. Exclude as native evidence.'
+    elif timing.get('fixed_frame_rate') and timing['nominal_two_tick_fps'] != rate:
+        verdict = 'Fixed two-tick SPS rate differs from playback. Inspect timing manually.'
     elif len(seq) != meta['packets']:
         verdict = 'Packet and decoded frame counts differ. Inspect manually.'
     else:
         verdict = 'Playback target met. Capture rate remains unverified.'
-    return dict(size=size, fps=rate, frames=len(seq), identical_to_25_reference=match,
+    return dict(size=size, fps=rate, first_sps_timing=timing, frames=len(seq), identical_to_25_reference=match,
                 consecutive_repeats=sum(a == b for a, b in zip(seq, seq[1:])), verdict=verdict)
 
 
