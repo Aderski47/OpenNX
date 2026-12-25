@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OpenNX • Film for video</title>
+<style>
+*{box-sizing:border-box}body{background:#101216;color:#f1f3fa;font:15px system-ui;margin:0}main{margin:3vh auto;width:min(96%,1050px)}header,section,nav{display:flex;align-items:center;flex-wrap:wrap;gap:14px}header{justify-content:space-between;margin-bottom:20px}b{font-size:22px}em{font-style:normal;letter-spacing:2px;color:#ffba59;font-size:13px}button,label,select,a{font:inherit;background:#282f38;color:white;padding:11px 15px;border:0;border-radius:6px;cursor:pointer;text-decoration:none}label,a{background:#ffb44c;color:#16191c;font-weight:650}nav{margin:14px 0 24px}input{accent-color:#ffb44c}#seek{flex:1;min-width:100px}canvas{max-height:57vh;display:block;max-width:100%;margin:auto;background:#07090a}article{background:#07090a}p,output{color:#b3bfce}section{padding:18px 0;border-top:1px solid #333a44}#error{color:#ffc57d}video{display:none}button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ffb44c}
+</style><main><header><b>OPENNX　<em>FILM FOR VIDEO</em></b><label>Open clip<input id="file" hidden type="file" accept="video/*"></label></header>
+<article><canvas id="display" width="960" height="450"></canvas></article><video id="clip" playsinline></video>
+<nav><button id="play">Play</button><input aria-label="Position" type="range" min="0" value="0" step=".001" id="seek"><output id="clock">0.00 s</output><button id="mute">Mute</button></nav>
+<section><select id="look" aria-label="Profile"></select><button id="split" aria-pressed="true">Split</button><span>Mix</span><input id="mix" type="range" min="0" max="100" value="100" aria-label="Look amount"><output id="value">100%</output><a id="cube">Save LUT</a></section>
+<p id="error"></p><p>Left is original. Right is graded. Split toggles full preview. Save LUT exports the full-strength color transform for Resolve. Mix affects the preview only.</p><p>Local playback at reduced resolution. No uploads or video export. No grain or halation. Use a browser with support for your clip's codec.</p></main>
+<script>
+const stocks=/*PROFILES*/null,el=id=>document.getElementById(id),v=el('clip'),c=el('display'),g=c.getContext('2d',{willReadFrequently:true}),sel=el('look');
+let lut,url,split=true,raf,src,lock=false;
+stocks.forEach(([name],i)=>sel.add(new Option(name.replaceAll('_',' '),i)));
+sel.value='14';
+function choose(){
+ const [name,str]=stocks[+sel.value];lut=Uint8Array.from(atob(str),c=>c.charCodeAt(0));let lines=['TITLE "'+name+'"','LUT_3D_SIZE 33'];
+ for(let i=0;i<lut.length;i+=3)lines.push((lut[i]/255).toFixed(7)+' '+(lut[i+1]/255).toFixed(7)+' '+(lut[i+2]/255).toFixed(7));
+ if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'text/plain'}));el('cube').href=url;el('cube').download=name+'.cube';draw()
+}
+function draw(){
+ if(v.readyState<2)return;
+ g.drawImage(v,0,0,c.width,c.height);
+ let x=split?c.width>>1:0,img=g.getImageData(x,0,c.width-x,c.height),d=img.data,m=+el('mix').value/100;
+ for(let p=0;p<d.length;p+=4){
+  let r=d[p]*32/255,t=d[p+1]*32/255,b=d[p+2]*32/255,i=Math.min(31,r|0),j=Math.min(31,t|0),k=Math.min(31,b|0);
+  r-=i;t-=j;b-=k;
+  for(let a=0;a<3;a++){
+   let q=(1089*k+33*j+i)*3+a;
+   let u=(lut[q]*(1-r)+lut[q+3]*r)*(1-t)+(lut[q+99]*(1-r)+lut[q+102]*r)*t;
+   q+=3267;
+   let w=(lut[q]*(1-r)+lut[q+3]*r)*(1-t)+(lut[q+99]*(1-r)+lut[q+102]*r)*t;
+   d[p+a]=d[p+a]*(1-m)+m*(u*(1-b)+w*b);
+  }
+ }
+ g.putImageData(img,x,0);if(split){g.fillStyle='#ffb44c';g.fillRect(x,0,1,c.height)}
+ el('seek').value=v.currentTime;el('clock').textContent=v.currentTime.toFixed(2)+' s';
+}
+g.fillStyle='#c4cbd5';g.textAlign='center';g.font='23px system-ui';g.fillText('Open a clip to compare the 16 looks',480,230);
+function loop(){draw();if(!v.paused)raf=requestAnimationFrame(loop)}
+v.onplay=()=>{el('play').textContent='Pause';cancelAnimationFrame(raf);loop()};
+v.onpause=()=>{el('play').textContent='Play';cancelAnimationFrame(raf);draw()};
+el('file').onchange=e=>{const f=e.target.files[0];if(!f)return;v.pause();if(src)URL.revokeObjectURL(src);el('error').textContent='';v.src=src=URL.createObjectURL(f)};
+v.onerror=()=>el('error').textContent='Could not decode this clip. Try Edge or Chrome with H.264 support.';
+v.onloadedmetadata=()=>{c.width=Math.min(v.videoWidth,800);c.height=Math.round(v.videoHeight*c.width/v.videoWidth);el('seek').max=v.duration};
+v.onloadeddata=v.onseeked=draw;
+el('play').onclick=()=>{if(!src)return el('file').click();if(v.paused)v.play().catch(()=>el('error').textContent='Playback failed.');else v.pause()};
+el('mute').onclick=()=>{v.muted=!v.muted;el('mute').textContent=v.muted?'Unmute':'Mute'};
+el('seek').oninput=e=>{if(src)v.currentTime=+e.target.value};sel.onchange=choose;
+el('split').onclick=()=>{split=!split;el('split').setAttribute('aria-pressed',split);draw()};
+el('mix').oninput=e=>{el('value').textContent=e.target.value+'%';draw()};choose();
+</script></html>
