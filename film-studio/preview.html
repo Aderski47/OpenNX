@@ -1,0 +1,96 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenNX • Film Studio</title>
+<style>
+body{margin:0;background:#181b21;color:#edf0f4;font:15px system-ui}main{width:min(94%,880px);margin:4vh auto}header,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:16px}small{letter-spacing:2px;color:#ffc36a}canvas{width:100%;cursor:pointer;display:block;border-radius:8px;box-shadow:0 10px 32px #0006}nav{margin-top:20px}button,label{background:#2c313b;border:1px solid #444d59;border-radius:6px;color:white;padding:12px 18px;font:600 14px system-ui;cursor:pointer}button:hover,label:hover{border-color:#ffb448}input{display:none}p{color:#bdc6d3;line-height:1.5}#rec{color:#ff837a}#state{color:#ffbf61}footer{color:#8792a2;font-size:13px;margin-top:26px}a{color:#bbcadc}
+</style><main>
+<header><strong>OpenNX  /  Film Studio</strong><small>DESKTOP PREVIEW</small></header>
+<canvas id="screen" width="800" height="480" aria-label="Camera menu"></canvas>
+<nav><button id="home">MENU</button><button id="rec">● REC</button><label>Image A<input type="file" accept="image/*" id="a"></label><label>Image B<input type="file" accept="image/*" id="b"></label><button id="save" hidden>Save blend</button><button id="reset">Reset</button></nav>
+<p id="state"></p><p>Click the camera controls or press H for Menu and R for REC. Load two local images to try Double Exp. The preview crops both to 3:2. Images stay on your computer.</p>
+<footer>Interface review only. REC simulates a status change. No camera connection. Film previews use sampled color tables from 16 looks. Grain and halation are not simulated. Exposure controls change labels only. Controls rendered with the <a href="https://github.com/xuemingyu2009-tech/nx2000-leica-m11-firmware/tree/film-only">NX Film Studio simulator</a>.</footer>
+<script>
+const assets=/*ASSETS*/null;
+const $=id=>document.getElementById(id),screenEl=$('screen'),g=screenEl.getContext('2d'),memo={},images=[],pair=document.createElement('canvas');
+pair.width=720;pair.height=480;
+let mode=0,v=[0,0,0,0,0,0],page='menu',record=false,style=0,seq=0;
+const modes=['Video','Manual','Auto','Program','Aperture priority','Shutter priority'],formats=['810 / 24p','720 / 50p','720 / 25p','480 / 25p','1080 / 25p'],ntsc=['810 / 24p','720 / 60p','720 / 30p','480 / 30p','1080 / 30p'];
+function draw(url,x=0,y=0){let im=memo[url];if(!im){im=memo[url]=new Image;im.onload=paint;im.src=url}if(im.complete&&im.naturalWidth)g.drawImage(im,x,y)}
+function crop(ctx,im,w,h){let z=Math.max(w/im.width,h/im.height);ctx.drawImage(im,(w-im.width*z)/2,(h-im.height*z)/2,im.width*z,im.height*z)}
+function enabled(i){return i===5||(!mode)||(i===0&&(mode===1||mode===5))||((i===1||i===2)&&mode!==2)}
+let stock=1,split=true;
+const film=document.createElement('canvas');film.width=720;film.height=480;
+function grade(){
+ const ctx=film.getContext('2d');ctx.fillStyle='#10141b';ctx.fillRect(0,0,720,480);
+ if(images[0])crop(ctx,images[0],720,480);else{
+  let grad=ctx.createLinearGradient(0,0,720,430);
+  ['#101a39','#007b90','#f3a267','#fff3d3'].forEach((v,i)=>grad.addColorStop(i/3,v));ctx.fillStyle=grad;ctx.fillRect(0,0,720,480);
+  ctx.fillStyle='#ffebc6';ctx.beginPath();ctx.arc(505,140,79,0,7);ctx.fill();
+  for(let layer=0;layer<3;layer++){ctx.fillStyle=['#764856','#342a4d','#141832'][layer];ctx.beginPath();ctx.moveTo(0,480);
+  for(let x=0;x<=720;x++)ctx.lineTo(x,260+layer*65+Math.sin(x/120+layer*3)*65+12*Math.cos(x/41));ctx.lineTo(720,480);ctx.fill()}
+  for(let i=0;i<12;i++){let v=Math.round(255*i/11);ctx.fillStyle='rgb('+v+','+v+','+v+')';ctx.fillRect(i*60,436,60,44)}
+ }
+ if(!stock)return;
+ let lut=Uint8Array.from(atob(assets.tables[stock]),ch=>ch.charCodeAt(0)),im=ctx.getImageData(0,0,720,480),d=im.data;
+ for(let p=0;p<d.length;p+=4){
+  if(split&&p%2880<1440)continue;
+  let r=d[p]*12/255,b=d[p+2]*12/255,t=d[p+1]*12/255,i=Math.min(11,r|0),j=Math.min(11,t|0),k=Math.min(11,b|0);
+  r-=i;t-=j;b-=k;
+  for(let c=0;c<3;c++){
+   let q=(169*i+13*j+k)*3+c;
+   let u=(lut[q]*(1-b)+lut[q+3]*b)*(1-t)+(lut[q+39]*(1-b)+lut[q+42]*b)*t;
+   q+=507;
+   let w=(lut[q]*(1-b)+lut[q+3]*b)*(1-t)+(lut[q+39]*(1-b)+lut[q+42]*b)*t;
+   d[p+c]=u*(1-r)+w*r;
+  }
+ }
+ ctx.putImageData(im,0,0);
+}
+function paint(){
+ g.fillStyle='#0d1015';g.fillRect(0,0,800,480);$('save').hidden=true;
+ let fmt=(v[4]?ntsc:formats)[v[3]],info=modes[mode]+'  ·  '+fmt+'  ·  '+(v[4]?'NTSC':'PAL');
+ if(page==='menu'){
+  draw(assets.modes[mode]);
+  for(let i=0;i<6;i++)if(enabled(i)&&!(i===3&&v[4]))draw(assets[i][v[i]],24+i%3*253,148+Math.floor(i/3)*82);
+  if(v[4]&&!mode){g.fillStyle='#20262e';g.fillRect(24,230,246,74);g.fillStyle='#acb7c5';g.font='15px sans-serif';g.fillText('MOVIE SIZE',36,257);g.fillStyle='#fff';g.font='22px sans-serif';g.fillText(fmt,36,291);g.fillStyle='#ffb448';g.fillText('>',242,259)}
+ }else if(page==='film'){grade();g.drawImage(film,145,54,510,340);
+ g.fillStyle='#ffc16a';g.font='bold 22px system-ui';g.fillText(assets.stocks[stock],145,35);
+ g.fillStyle='#ced5da';g.font='16px system-ui';g.fillText(images[0]?'IMAGE A':'DEMO',565,34);
+ if(split){g.fillStyle='white';g.fillRect(400,54,1,340)}
+ ;['‹  Previous',split?'Split  /  Full':'Full  /  Split','Next  ›','Back'].forEach((v,i)=>{g.fillStyle='#272f39';g.fillRect(24+190*i,409,182,55);g.fillStyle='#fff';g.fillText(v,48+190*i,443)});
+ $('save').hidden=false;$('save').textContent='Save preview';info='Film Studio • '+assets.stocks[stock]+' • '+(split?'Original left, look right':'Full preview')}
+ else if(page==='duo'){
+  $('save').textContent='Save blend';draw(assets.blend[style]);
+  if(images[0]&&images[1]){
+   const p=pair.getContext('2d');p.globalCompositeOperation='source-over';p.globalAlpha=1;p.fillStyle='#000';p.fillRect(0,0,720,480);crop(p,images[0],720,480);p.globalCompositeOperation=['source-over','screen','multiply'][style];p.globalAlpha=style?1:.5;crop(p,images[1],720,480);g.fillStyle='#0d1015';g.fillRect(0,78,800,280);g.drawImage(pair,190,78,420,280);$('save').hidden=false;
+  }else{g.fillStyle='#0d1015';g.fillRect(0,85,800,260);g.fillStyle='#fff';g.font='21px system-ui';g.fillText('Choose Image A and Image B below.',210,212)}
+  info='Double exposure • Tap Blend to change the mix.';
+ }else{
+  if(images[0])crop(g,images[0],800,480);
+  else{g.fillStyle='#262e39';g.fillRect(0,0,800,480);g.fillStyle='#fff';g.font='20px system-ui';g.fillText('Load Image A for a framing preview.',220,238)}
+  g.fillStyle='#101215';g.fillRect(0,0,800,48);g.font='bold 17px system-ui';g.fillStyle=record?'#ff655f':'#ffb448';g.fillText(record?'● REC SIM':'< HOME',24,30);g.fillStyle='#fff';g.fillText(info,270,30);
+  if(v[5]){let h=[0,405,306,301][v[5]];g.strokeStyle='#ffb448';g.strokeRect(40,(480-h)/2,720,h)}
+  if(!record)draw(assets.pill,316,58);if(record)info='Simulated recording • Press REC again to stop.';
+ }
+ $('state').textContent=info;
+}
+function home(){if(!record){page=page==='menu'?'live':'menu';paint()}}
+function rec(){page='live';record=!record;paint()}
+$('home').onclick=home;$('rec').onclick=rec;
+$('reset').onclick=()=>{stock=1;split=true;mode=style=0;v.fill(0);record=false;page='menu';paint()};
+document.onkeydown=e=>{if(!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey){if(e.key.toLowerCase()==='h')home();if(e.key.toLowerCase()==='r')rec()}};
+screenEl.onclick=e=>{
+ if(record)return;const r=screenEl.getBoundingClientRect(),x=(e.clientX-r.left)*800/r.width,y=(e.clientY-r.top)*480/r.height;
+ if(page==='live'){page=(x>=316&&x<484&&y>=58&&y<102)?'film':'menu'}
+ else if(page==='film'){if(y>=409&&y<464&&x>=24&&(x-24)%190<182){let n=Math.floor((x-24)/190);if(n===0)stock=(stock+16)%17;if(n===1)split=!split;if(n===2)stock=(stock+1)%17;if(n===3)page='menu'}}
+ else if(page==='duo'){if(y>=382&&y<456){if(x>=24&&x<270)page='menu';if(x>=277&&x<523)style=(style+1)%3}}
+ else if(x>=24&&x<774&&y>=74&&y<126&&(x-24)%126<120)mode=Math.floor((x-24)/126);
+ else if(x>=24&&x<776&&(x-24)%253<246){
+ let col=Math.floor((x-24)/253),i=col+(y>=230?3:0);
+ if(((y>=148&&y<222)||(y>=230&&y<304))&&enabled(i))v[i]=(v[i]+1)%assets[i].length;
+ if(y>=382&&y<456)page=['live','film','duo'][col];
+ }paint();
+};
+['a','b'].forEach((id,i)=>$(id).onchange=async e=>{let f=e.target.files[0];if(f){let im=await createImageBitmap(f);images[i]?.close();images[i]=im;paint()}});
+$('save').onclick=()=>{let a=document.createElement('a');a.href=(page==='film'?film:pair).toDataURL('image/png');a.download=page==='film'?'OpenNX-film.png':'OpenNX-blend.png';a.click()};
+paint();
+</script></main></html>
