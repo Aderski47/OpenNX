@@ -1,5 +1,7 @@
 # OpenNX
 
+> **Alpha 19 withdrawn. Do not install or boot it.** A black screen and unresponsive power switch were reported at startup. Cause unknown. The current Alpha 19 launcher is disabled. Previously downloaded packages and cards are unaffected. With power off and the battery removed, set the modified card aside. Check normal Samsung startup and shutdown without that card. Preserve media and logs before changing the card.
+
 [Alpha 14 Frame](alpha14/README.md) adds a framing menu, grid, crosshair, saved preferences and approximate MP4 write activity. ARM simulation passed. Hardware validation pending.
 
 [Alpha 13 recording test](alpha13/README.md) adds two touch-through 2.35:1 guides and MP4 activity logging. Guide visibility, touch, recording and shutdown confirmed on one NX2000.
