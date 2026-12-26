@@ -6,9 +6,11 @@ Desktop color workflow for existing SDR clips. Nothing is installed on the NX200
 
 Extract the ZIP. Open OpenNX-Video.html locally in a browser with H.264 support. Choose Open clip, press Play, then pick a look. Split compares the source with the result. The browser previews at reduced resolution. The included .cube files are ready to use without opening the preview.
 
+For the film-only build at the linked revision, click Load NX-FILM.CFG and select the file at the root of the card. FILM=1 through 16 selects a stock. The current mix stays in effect. Off or invalid files leave the selection unchanged. This is the current roll, never a historical match to an MP4. If you change rolls, keep a copy of each configuration alongside its clips on your PC. Only the stock number is used. The page reads local files without changing them.
+
 In Resolve, use an SDR Rec.709 workflow. Put the .cube files in a subfolder inside your Resolve LUT folder, refresh the LUT list and apply one look on a separate Color page node. Start with balanced white balance and exposure. Lower Key Output Gain on that node for a lighter effect. If working in a wide gamut, convert to display-referred Rec.709 before the look and avoid applying a second output transform. The LUTs are creative approximations, not camera calibration or log conversion.
 
-All 16 files sample the still engine at 33 points per channel. Browser interpolation and Resolve interpolation may differ slightly. The tables cannot reproduce grain or halation. Add moving grain separately if desired. The browser's Save LUT button saves the full-strength look. Render the actual video in your editor.
+All 16 files sample the still engine at 33 points per channel. Browser interpolation and Resolve interpolation may differ slightly. The tables cannot reproduce grain or halation. Add moving grain separately if desired. Save mixed LUT bakes your Mix percentage into a new .cube. Leave Key Output Gain at 1 for that strength. Render the actual video in your editor.
 
 ## Developer build
 

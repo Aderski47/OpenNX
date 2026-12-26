@@ -1,21 +1,50 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OpenNX • Film for video</title>
 <style>
 *{box-sizing:border-box}body{background:#101216;color:#f1f3fa;font:15px system-ui;margin:0}main{margin:3vh auto;width:min(96%,1050px)}header,section,nav{display:flex;align-items:center;flex-wrap:wrap;gap:14px}header{justify-content:space-between;margin-bottom:20px}b{font-size:22px}em{font-style:normal;letter-spacing:2px;color:#ffba59;font-size:13px}button,label,select,a{font:inherit;background:#282f38;color:white;padding:11px 15px;border:0;border-radius:6px;cursor:pointer;text-decoration:none}label,a{background:#ffb44c;color:#16191c;font-weight:650}nav{margin:14px 0 24px}input{accent-color:#ffb44c}#seek{flex:1;min-width:100px}canvas{max-height:57vh;display:block;max-width:100%;margin:auto;background:#07090a}article{background:#07090a}p,output{color:#b3bfce}section{padding:18px 0;border-top:1px solid #333a44}#error{color:#ffc57d}video{display:none}button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ffb44c}
-</style><main><header><b>OPENNX　<em>FILM FOR VIDEO</em></b><label>Open clip<input id="file" hidden type="file" accept="video/*"></label></header>
+</style><main><header><b>OPENNX　<em>FILM FOR VIDEO</em></b><div><label style="background:#303740;color:white">Load NX-FILM.CFG<input type="file" hidden id="cfg" accept=".cfg,.CFG"></label> <label>Open clip<input id="file" hidden type="file" accept="video/*"></label></div></header><p role="status" id="roll">Choose a look or load the current roll from your card.</p>
 <article><canvas id="display" width="960" height="450"></canvas></article><video id="clip" playsinline></video>
 <nav><button id="play">Play</button><input aria-label="Position" type="range" min="0" value="0" step=".001" id="seek"><output id="clock">0.00 s</output><button id="mute">Mute</button></nav>
-<section><select id="look" aria-label="Profile"></select><button id="split" aria-pressed="true">Split</button><span>Mix</span><input id="mix" type="range" min="0" max="100" value="100" aria-label="Look amount"><output id="value">100%</output><a id="cube">Save LUT</a></section>
-<p id="error"></p><p>Left is original. Right is graded. Split toggles full preview. Save LUT exports the full-strength color transform for Resolve. Mix affects the preview only.</p><p>Local playback at reduced resolution. No uploads or video export. No grain or halation. Use a browser with support for your clip's codec.</p></main>
+<section><select id="look" aria-label="Profile"></select><button id="split" aria-pressed="true">Split</button><span>Mix</span><input id="mix" type="range" min="0" max="100" value="100" aria-label="Look amount"><output id="value">100%</output><button style="background:#ffb44c;color:#111;font-weight:650" id="cube">Save mixed LUT</button></section>
+<p id="error"></p><p>Left is original. Right is graded. Split toggles full preview. The Resolve LUT includes your Mix setting. Split affects preview only.</p><p>Local playback at reduced resolution. No uploads or video export. No grain or halation. Use a browser with support for your clip's codec.</p></main>
 <script>
 const stocks=/*PROFILES*/null,el=id=>document.getElementById(id),v=el('clip'),c=el('display'),g=c.getContext('2d',{willReadFrequently:true}),sel=el('look');
 let lut,url,split=true,raf,src,lock=false;
 stocks.forEach(([name],i)=>sel.add(new Option(name.replaceAll('_',' '),i)));
 sel.value='14';
 function choose(){
- const [name,str]=stocks[+sel.value];lut=Uint8Array.from(atob(str),c=>c.charCodeAt(0));let lines=['TITLE "'+name+'"','LUT_3D_SIZE 33'];
- for(let i=0;i<lut.length;i+=3)lines.push((lut[i]/255).toFixed(7)+' '+(lut[i+1]/255).toFixed(7)+' '+(lut[i+2]/255).toFixed(7));
- if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'text/plain'}));el('cube').href=url;el('cube').download=name+'.cube';draw()
+ lut=Uint8Array.from(atob(stocks[+sel.value][1]),c=>c.charCodeAt(0));
+ draw();
 }
+let revision=0;
+el('cfg').onchange=async e=>{
+ const file=e.target.files[0]; if(!file)return;
+ e.target.value='';
+ const current=++revision, status=el('roll');
+ try{
+  if(file.size>4096)throw Error();
+  const lines=(await file.text()).split(/\r?\n/).filter(line=>line.startsWith('FILM='));
+  if(current!==revision)return;
+  if(lines.length!==1||!/^FILM=([0-9]|1[0-6])$/.test(lines[0]))throw Error();
+  const stock=Number(lines[0].slice(5));
+  if(!stock){status.textContent='No roll loaded on card. Preview unchanged.';return}
+  sel.value=String(stock-1);choose();
+  status.textContent='Current card roll · '+sel.selectedOptions[0].text+' · Check against your shot notes. Clips have no roll history here.';
+ }catch{
+  if(current===revision)status.textContent='Cannot read film selection. Preview unchanged.';
+ }
+};
+el('cube').onclick=()=>{
+ const amount=Number(el('mix').value), m=amount/100;
+ const name=stocks[+sel.value][0]+'_'+amount+'pct';
+ const lines=['TITLE "'+name+'"','LUT_3D_SIZE 33'];
+ for(let i=0;i<33**3;i++){
+  const identity=[i%33,Math.floor(i/33)%33,Math.floor(i/1089)];
+  lines.push(identity.map((v,c)=>((1-m)*v/32+m*lut[3*i+c]/255).toFixed(7)).join(' '));
+ }
+ if(url)URL.revokeObjectURL(url);
+ url=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'text/plain'}));
+ const a=document.createElement('a');a.href=url;a.download=name+'.cube';a.click();
+};
 function draw(){
  if(v.readyState<2)return;
  g.drawImage(v,0,0,c.width,c.height);
@@ -44,7 +73,7 @@ v.onloadedmetadata=()=>{c.width=Math.min(v.videoWidth,800);c.height=Math.round(v
 v.onloadeddata=v.onseeked=draw;
 el('play').onclick=()=>{if(!src)return el('file').click();if(v.paused)v.play().catch(()=>el('error').textContent='Playback failed.');else v.pause()};
 el('mute').onclick=()=>{v.muted=!v.muted;el('mute').textContent=v.muted?'Unmute':'Mute'};
-el('seek').oninput=e=>{if(src)v.currentTime=+e.target.value};sel.onchange=choose;
+el('seek').oninput=e=>{if(src)v.currentTime=+e.target.value};sel.onchange=()=>{revision++;el('roll').textContent='Manual selection';choose()};
 el('split').onclick=()=>{split=!split;el('split').setAttribute('aria-pressed',split);draw()};
 el('mix').oninput=e=>{el('value').textContent=e.target.value+'%';draw()};choose();
 </script></html>
