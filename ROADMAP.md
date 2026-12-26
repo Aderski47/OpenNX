@@ -2,6 +2,8 @@
 
 Updated 2026-12-26 · [Evidence](docs/EVIDENCE.md) · [Development handoff](AGENTS.md)
 
+[Control 03](control/README.md) is the active full-screen control experiment. Check its launch trace, exit behavior and saved mode/shutter against native values before extending camera writes. Daily remains the fallback.
+
 ## Now · Make Daily predictable
 
 Daily 02 is the active source baseline. Keep the current trial opt-in and single-session. The first target is a reliable day of shooting with the physical red button, Samsung Fn, playback and the power switch available throughout.

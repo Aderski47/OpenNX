@@ -14,6 +14,8 @@ A small shooting overlay for the NX2000 running body firmware **1.18**. The aim 
 </tr>
 </table>
 
+**[Control 03](control/README.md)** is a separate full-screen experiment with confirmed-on-tap requests for P/M and two shutter preferences, plus live debug logging. Camera validation pending. Never mix launchers.
+
 ## Start here
 
 | Question | Read |

@@ -14,6 +14,10 @@ Last reviewed 2026-12-26. One NX2000 was used for operator reports. Logs and med
 | [Daily 01](https://github.com/Aderski47/OpenNX/blob/a770f6ef44518cae0abd9e5e8567f6a340243e23/daily/README.md) | ARM mock passed guide geometry, menu navigation, timer visibility, idle return and exit. Host tests cover launcher gating. | Unverified on camera. No automatic second launch. |
 | [Daily 02](../daily/README.md) | ARM simulation passed all five pages, NX dismissal, A/B recall, focus adjustments, timer, alpha byte selection, hide and exit. Mock display stalls, partial replies and disconnects terminated. | Physical opacity, touch speed, Samsung coexistence and shutdown remain unknown. No settings writes. |
 
+## Control 03 handoff
+
+The operator confirmed Daily 02 glass on the camera. The receipt contained only the launch marker. A clean exit and the cause of the incomplete log remain unknown. Control 03 streams diagnostics and isolates Alpha 8 mode and shutter actions behind explicit confirmation. ARM mock and host launcher tests passed, including stale and failed commands. Actual camera behavior is unverified.
+
 ## Capture facts
 
 Original clip checks showed **1920 × 810 at 24.000 fps** with 172 samples and **1920 × 1080 at 25.000 fps** with 161 samples. These are MP4 playback rates. They do not establish physical exposure time or distinct sensor frames. An earlier 24 selection still produced 25 fps. Never label a menu selection as a measured result.
