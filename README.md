@@ -6,9 +6,13 @@ A small shooting overlay for the NX2000 running body firmware **1.18**. The aim 
 
 > **Alpha 19 is withdrawn. Do not boot it.** One camera froze at startup and the power switch stopped responding. The archived launcher is inert. Older downloads remain affected. Use a clean card for regular shooting.
 
-[![Interactive NX2000 assembly drawing](blueprint/preview.png)](blueprint/NX2000.stl)
-
-[Rotate in GitHub](blueprint/NX2000.stl) · [Black & white viewer](blueprint/README.md) · [Six printable drawings](blueprint/OpenNX-Blueprint.pdf)
+<table>
+<tr><th width="66%">NX2000 · 20–50 mm ED II</th><th width="34%">Daily 01 · UI simulation</th></tr>
+<tr>
+<td><img src="blueprint/preview.png" width="100%" alt="Monochrome blueprint of the Samsung NX2000 with its zoom lens"></td>
+<td><img src="daily/preview.png" width="100%" alt="Daily 01 framing tools, timer and depth-of-field calculator"></td>
+</tr>
+</table>
 
 ## Start here
 
