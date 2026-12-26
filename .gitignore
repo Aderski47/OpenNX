@@ -4,3 +4,14 @@ __pycache__/
 *.LOG
 *.zip
 .DS_Store
+
+# Private camera captures, local configuration and crash receipts
+*.[Mm][Pp]4
+*.[Ss][Rr][Ww]
+*.[Jj][Pp][Gg]
+*.[Jj][Pp][Ee][Gg]
+NX-FILM.CFG
+A[0-9]*RUN.TXT
+A[0-9]*LOG.TXT
+/upload/
+/private/

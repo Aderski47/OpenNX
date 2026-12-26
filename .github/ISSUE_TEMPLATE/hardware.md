@@ -1,16 +1,16 @@
 ---
-name: NX2000 hardware test
-about: Report startup, standby and recording observations without private logs
+name: NX2000 hardware report
+about: Record one build's actual camera behavior without publishing private data
 title: "[NX2000] "
 ---
 
-- Body firmware and OpenNX version
-- Card type, size and filesystem
-- First boot log present
-- Number of power cycles and additional rows
-- Number of standby wakes and additional rows
-- Distinct boot ID count, if available
-- Shutdown, recording or playback anomalies
-- Clean-card comparison
+- Build, commit, body firmware and date
+- Stock comparison and test setup
+- Cold starts, successful attempts / total
+- Standby wakes, successful attempts / total
+- Touch, Fn, physical REC, playback and shutdown observations
+- What was selected versus what the saved clip reported, if relevant
+- Exit marker or timeout, observed symptoms and recovery
+- Untested items and remaining uncertainty
 
-Please omit serial numbers, raw boot IDs, timestamps and personal media.
+Leave untested items marked unknown. Do not retry a frozen build. Omit media, raw logs, device identifiers and personal paths.

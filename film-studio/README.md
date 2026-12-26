@@ -1,6 +1,6 @@
 # OpenNX Cinema on NX Film Studio
 
-Desktop prototype based on [film-only at ce1f9bc](https://github.com/xuemingyu2009-tech/nx2000-leica-m11-firmware/tree/ce1f9bc23d9d7dc9884c00db426d9e16d4414565/nx-film-studio). This is the new integration base. Alpha 19 remains withdrawn. There is no SD launcher or camera executable in this directory.
+Desktop prototype based on [film-only at ce1f9bc](https://github.com/xuemingyu2009-tech/nx2000-leica-m11-firmware/tree/ce1f9bc23d9d7dc9884c00db426d9e16d4414565/nx-film-studio). This desktop experiment is paused. The active camera baseline is [Daily](../daily/README.md). Alpha 19 remains withdrawn. There is no SD launcher or camera executable in this directory.
 
 ## Design
 
