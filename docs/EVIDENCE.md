@@ -11,7 +11,8 @@ Last reviewed 2026-12-26. One NX2000 was used for operator reports. Logs and med
 | Alpha 18 | Only a start marker was available. | Inconclusive. No successful shutdown inferred. |
 | [Alpha 19](../archive/alpha19/README.md) | Black screen, green indicator and unresponsive power switch. Log reached the dashboard and HOME mapping request. Normal operation returned without the affected setup. | Withdrawn. Cause unknown. Do not retry or re-enable. |
 | NX Film Studio film-only | Operator reported a successful trial and preferred it to the full replacement. | Adopt the small-entry design principle. No stability claim for OpenNX follows from this trial. |
-| [Daily 01](../daily/README.md) | ARM mock passed guide geometry, menu navigation, timer visibility, idle return and exit. Host tests cover launcher gating. | Unverified on camera. No automatic second launch. |
+| [Daily 01](https://github.com/Aderski47/OpenNX/blob/a770f6ef44518cae0abd9e5e8567f6a340243e23/daily/README.md) | ARM mock passed guide geometry, menu navigation, timer visibility, idle return and exit. Host tests cover launcher gating. | Unverified on camera. No automatic second launch. |
+| [Daily 02](../daily/README.md) | ARM simulation passed all five pages, NX dismissal, A/B recall, focus adjustments, timer, alpha byte selection, hide and exit. Mock display stalls, partial replies and disconnects terminated. | Physical opacity, touch speed, Samsung coexistence and shutdown remain unknown. No settings writes. |
 
 ## Capture facts
 

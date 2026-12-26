@@ -5,6 +5,8 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/socket.h>
+#include <sys/time.h>
+#include <poll.h>
 #include <sys/un.h>
 #include "font.h"
 typedef uint32_t U;
@@ -33,7 +35,14 @@ static void sendall(const void *p,int len){
  while(len){int k=write(out,p,len);if(k<=0)exit(3);p=(char*)p+k;len-=k;}
 }
 static void receive(void *p,int len){
- while(len){int k=read(fd,p,len);if(k<=0)exit(4);p=(char*)p+k;len-=k;}
+
+ while(len){
+#ifdef TEST_PIPE
+ struct pollfd check={fd,POLLIN,0};
+ if(poll(&check,1,600)<=0)exit(4);
+#endif
+ int k=read(fd,p,len);if(k<=0)exit(4);p=(char*)p+k;len-=k;}
+
 }
 static U word(unsigned char *p){U a;memcpy(&a,p,4);return a;}
 static int half(unsigned char *p){return p[0]+256*p[1];}
@@ -43,7 +52,9 @@ static int setup(void){
 #else
  struct sockaddr_un addr={.sun_family=AF_UNIX,.sun_path="/tmp/.X11-unix/X0"};
  fd=out=socket(AF_UNIX,SOCK_STREAM,0);
- if(fd<0||connect(fd,(void*)&addr,sizeof(addr)))return 1;
+ struct timeval stall={.tv_sec=2};
+ if(fd<0||setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&stall,sizeof stall)||
+    setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&stall,sizeof stall)||connect(fd,(void*)&addr,sizeof(addr)))return 1;
 #endif
  uint16_t hello[6]={'l',11};
  sendall(hello,12);
@@ -62,7 +73,7 @@ static int setup(void){
  if(!((depth==24&&bpp==32)||(depth==16&&bpp==16)))return 2;
  U req[]={55|(4<<16),gc,root,0};sendall(req,sizeof req);return depth==24?0:2;
 }
-static void paint(Rect a){
+static void paint(Rect a,int glass){
  static uint16_t buf[8192];
  int stride=((a.h*bpp+31)/32)*4;
  int count=(limit>4096?4096:limit)-6;
@@ -77,19 +88,16 @@ static void paint(Rect a){
   for(int i=0;i<rows;i++)for(int j=0;j<a.h;j++){
    U c=px[a.y+a.h-1-j][a.x+start+i];
    int k=(stride/2)*i+j*(bpp/16);
-   if(bpp==32){buf[k]=c;buf[k+1]=(c>>16)|0xff00; // NX2000 OSD opaque high byte
+   if(bpp==32){buf[k]=c;unsigned alpha=glass?(c==tile?0xd4:c==dark?0xe4:0xff):0xff;
+   buf[k+1]=(c>>16)|(alpha<<8); // Optional OSD alpha hint. Text remains opaque.
 }
    else buf[k]=((c>>8)&0xf800)|((c>>5)&0x7e0)|((c>>3)&31);
   }
   sendall(buf,bytes);start+=rows;
  }
 }
-#include <poll.h>
 #include <time.h>
 #include <signal.h>
-#include <sys/stat.h>
-#include <strings.h>
-#include <dirent.h>
 #ifdef TEST_PIPE
 
 #define printf(...) fprintf(stderr,__VA_ARGS__)
@@ -158,12 +166,6 @@ static void place(int k,int x,int y,int width,int h,int visible){
  }
  show(k,visible);
 }
-static void button(int i,const char *s,int on){
- int x=120+i%4*140,y=174+i/4*60;
- box(x+2,y+2,136,56,on?amber:tile);
- int len=0;for(const char *p=s;*p;p++)len+=font[1][*p-32][0];
- label(x+70-len/2,y+19,1,on?dark:white,s);
-}
 #include "daily.h"
 static void draw(int k){
  if(!mapped[k])return;
@@ -172,13 +174,13 @@ static void draw(int k){
  if(k==PANEL){
   panel();
  }else if(k==CHIP){
-  box(a.x,a.y,3,a.h,amber);label(a.x+11,a.y+10,1,amber,"NX");
+  box(a.x,a.y,3,a.h,amber);label(a.x+15,a.y+18,1,amber,"NX");
  }else if(k==BADGE){
   char text[40];long long sec=(now()-timer)/1000;
   snprintf(text,sizeof text,"TIMER   %02lld:%02lld",sec/60,sec%60);
   label(a.x+8,a.y+6,1,amber,text);
  }
- paint(a);
+ paint(a,k==PANEL&&!solid);
 }
 static void layout(void){
  int width=wide?800:720,x=(800-width)/2;
@@ -204,22 +206,26 @@ static void tap(unsigned char *r){
  U id=word(r+12);
  if(r[1]!=1||clean)return;
  deadline=now()+6*TICK;
- if(id==w[CHIP].id&&!menu){menu=1;focusPage=0;}
+ if(id==w[CHIP].id&&!menu){menu=1;page=HOME;notice=NULL;}
  else if(id==w[PANEL].id&&menu){
-  int x=half(r+26),y=w[PANEL].h-1-half(r+24)-48;
-  if(x>=560||y<0||y>=180)return;
-  int i=y/60*4+x/140;
-  action(i);
+  int x=half(r+26),y=H-1-half(r+24);
+  if(x>=W||y<0||y>=H)return;
+  action(x,y);
  }else return;
  layout();
 }
 int main(void){
- alarm(195);setbuf(stdout,NULL);
+ #ifdef TEST_PIPE
+ alarm(8);
+#else
+ alarm(195);
+#endif
+ setbuf(stdout,NULL);
  int rc=init();if(rc)return rc;
  for(int i=0;i<8;i++)create(i,0,0,2,2,i<2||i>=6?amber:muted);
  create(BADGE,298,6,204,34,dark);
- create(CHIP,8,205,52,44,dark);
- create(PANEL,120,126,560,228,dark);
+ create(CHIP,X,Y,58,58,dark);
+ create(PANEL,X,Y,W,H,dark);
  U sync[]={43|(1<<16)};sendall(sync,sizeof sync);unsigned char r[32];
  if(!reply(r))return 8;
  start=now();layout();

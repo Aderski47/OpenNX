@@ -2,15 +2,15 @@
 
 A small shooting overlay for the NX2000 running body firmware **1.18**. The aim is to compose, check focus distances and time a shot while Samsung handles capture, playback and power.
 
-**Current build · [Daily 01](daily/README.md) · Experimental · ARM simulation passed · Camera validation pending**
+**Current build · [Daily 02](daily/README.md) · Experimental · ARM simulation passed · Camera validation pending**
 
 > **Alpha 19 is withdrawn. Do not boot it.** One camera froze at startup and the power switch stopped responding. The archived launcher is inert. Older downloads remain affected. Use a clean card for regular shooting.
 
 <table>
-<tr><th width="66%">NX2000 · 20–50 mm ED II</th><th width="34%">Daily 01 · UI simulation</th></tr>
+<tr><th width="66%">NX2000 · 20–50 mm ED II</th><th width="34%">Daily 02 · UI simulation</th></tr>
 <tr>
 <td><img src="blueprint/preview.png" width="100%" alt="Monochrome blueprint of the Samsung NX2000 with its zoom lens"></td>
-<td><img src="daily/preview.png" width="100%" alt="Daily 01 framing tools, timer and depth-of-field calculator"></td>
+<td><img src="daily/preview.png" width="100%" alt="Daily 02 home menu and framing controls"></td>
 </tr>
 </table>
 
@@ -24,7 +24,7 @@ A small shooting overlay for the NX2000 running body firmware **1.18**. The aim 
 | Which community results can we reuse? | [Related projects](docs/REFERENCES.md) |
 | Where did the alphas go? | [Archive index](archive/README.md) |
 
-Daily starts with a small NX tab. Its framing lines, thirds, center mark, independent timer and depth-of-field estimates are display aids. It does not change exposure, focus, frame rate or recorded pixels. The optional trial lasts up to three minutes. Read the [trial instructions](daily/README.md) first. Never combine startup scripts.
+Tap NX to open or dismiss the [Daily menu](daily/DESIGN.md). A/B presets recall framing only. Glass transparency depends on the camera display. Its framing lines, thirds, center mark, independent timer and depth-of-field estimates are display aids. It does not change exposure, focus, frame rate or recorded pixels. The optional trial lasts up to three minutes. Read the [trial instructions](daily/README.md) first. Never combine startup scripts.
 
 ## Other work
 

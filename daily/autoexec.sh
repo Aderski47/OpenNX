@@ -4,7 +4,7 @@
  [ -f "$d/ENABLE.TXT" ] && [ ! -e "$d/DISABLE.TXT" ] || exit 0
  umask 077
  set -C
- echo "Daily 01 started" > "$d/DAILY.LOG" || exit 1
+ echo "Daily 02 started" > "$d/DAILY.LOG" || exit 1
  sleep 8 || exit 1
  [ ! -e "$d/DISABLE.TXT" ] || exit 1
  t=/tmp/opennxdaily.$$

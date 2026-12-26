@@ -23,6 +23,11 @@ def run(case,width=720):
    print(case,log)
    return log
   assert read(12)==s.pack('<6H',108,11,0,0,0,0)
+  if case=='disconnect':
+   p.stdin.close();return finish(4)
+  if case=='partial':
+   send(bytes([1,0]));return finish(4)
+  if case=='stall':return finish(4)
   b=bytearray(80)
   s.pack_into('<II',b,4,0x400000,0xfffff)
   s.pack_into('<HBB',b,18,65535,1,1)
@@ -69,34 +74,47 @@ def run(case,width=720):
     if fn():return
     time.sleep(.01)
    raise AssertionError((seen,dims,errors))
-  def tap(i):
-   k=9 if i<0 else 10
-   x,y=(10,10) if k==9 else (70+140*(i%4),227-78-60*(i//4))
-   send(s.pack('<BB10xI8xHH4x',4,1,0x400002+k,y,x))
   wait(lambda:seen=={9})
-  def panel(n):
-   wait(lambda:len(frames)>=n and len(frames[n-1])==560*228*4)
-   if len(sys.argv)>2 and n in [1,2]:
+  size=332*348*4
+  def tap(i,x=260,name=None,closed=False):
+   k=9 if i<0 else 10
+   y=10 if i<0 else 347-(i*58+29)
+   count=len(frames)
+   send(s.pack('<BB10xI8xHH4x',4,1,0x400002+k,y,x if i>=0 else 10))
+   if closed:return
+   wait(lambda:len(frames)>count and len(frames[-1])==size)
+   if name and len(sys.argv)>2:
     from PIL import Image
-    Image.frombytes('RGB',(228,560),bytes(frames[n-1]),'raw','BGRX').transpose(Image.Transpose.ROTATE_90).save(sys.argv[2]+str(n)+'.png')
-  tap(-1);panel(1)
-  tap(4);panel(2)
-  for n,i in enumerate([8,9,10,4,5,6,7,3,0,1,2],3):
-   tap(i);panel(n)
-  assert dims[0]==(393,40,2,720)
+    im=Image.frombytes('RGBA',(348,332),bytes(frames[-1]),'raw','BGRA').transpose(Image.Transpose.ROTATE_90)
+    im.save(sys.argv[2]+name+'.png')
+  tap(-1,name='Home')
+  assert 212 in frames[-1][3::4] and 255 in frames[-1][3::4]
+  tap(0,25,closed=True);wait(lambda:seen=={9})
+  tap(-1);tap(1,name='Frame');tap(1);tap(2);tap(3);tap(4)
   assert seen==set(range(8))|{10}
-  tap(5);wait(lambda:8 in seen and 9 in seen)
-  tap(-1);panel(14);tap(5);wait(lambda:8 not in seen and 9 in seen)
-  tap(-1);panel(15);tap(6);panel(16)
-  tap(7);wait(lambda:not seen);wait(lambda:seen=={9})
-  tap(-1);panel(17);wait(lambda:seen=={9})
-  tap(-1);panel(18)
-  for i in range(3):tap(0);panel(19+i)
+  assert dims[0]==(465,0,2,800)
+  tap(4);tap(1);tap(1);tap(1);tap(1)
   assert dims[0]==(37,284,406,2) and dims[1]==(37,514,406,2)
-  tap(11)
+  tap(0);tap(2,name='Presets');tap(3);tap(0);tap(1);tap(5)
+  assert seen=={10}
+  tap(0);tap(2);tap(1,closed=True);wait(lambda:9 in seen)
+  assert seen==set(range(8))|{9}
+  tap(-1);tap(3,name='Focus');initial=frames[-1]
+  for i in (1,2,3):
+   tap(i);assert frames[-1]!=initial
+   tap(i,40);assert frames[-1]==initial
+  tap(4);assert frames[-1]==initial
+  tap(0);tap(4,name='Tools');tap(2)
+  assert set(frames[-1][3::4])=={255}
+  tap(1,closed=True);wait(lambda:8 in seen and 9 in seen)
+  tap(-1);tap(4);tap(1,closed=True);wait(lambda:8 not in seen and 9 in seen)
+  tap(-1);tap(5,name='Camera');tap(5,closed=True)
+  wait(lambda:not seen);wait(lambda:9 in seen)
+  tap(-1);wait(lambda:9 in seen)
+  tap(-1);tap(4);tap(5,closed=True)
   assert p.wait(timeout=3)==0
   thread.join(1)
   assert not errors and 'exitTapped=1' in p.stderr.read().decode()
   assert not list(pl.Path(d).rglob('*.TXT'))
   print('HUD pass')
-for case in ('absent','old','error','hud'):run(case)
+for case in ('disconnect','partial','stall','absent','old','error','hud'):run(case)
