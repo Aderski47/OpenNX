@@ -6,6 +6,10 @@ A small shooting overlay for the NX2000 running body firmware **1.18**. The aim 
 
 > **Alpha 19 is withdrawn. Do not boot it.** One camera froze at startup and the power switch stopped responding. The archived launcher is inert. Older downloads remain affected. Use a clean card for regular shooting.
 
+[![Interactive NX2000 assembly drawing](blueprint/preview.png)](blueprint/NX2000.stl)
+
+[Rotate in GitHub](blueprint/NX2000.stl) · [Black & white viewer](blueprint/README.md) · [Six printable drawings](blueprint/OpenNX-Blueprint.pdf)
+
 ## Start here
 
 | Question | Read |
