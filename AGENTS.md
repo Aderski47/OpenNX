@@ -4,7 +4,7 @@ Read [the project overview](README.md), [roadmap](ROADMAP.md) and [evidence](doc
 
 ## Resume here
 
-Use [Control 03](control/README.md) for the full-screen dashboard and streamed logs. Keep its settings experiments separate from Daily. For the display-only fallback work in [Daily 02](daily/README.md). Preserve the [menu conventions](daily/DESIGN.md). Baseline [007e86c](https://github.com/Aderski47/OpenNX/commit/007e86c5faf2310600731db766d7a040d033d943) derives from Alpha 17. The active trial is experimental, with no on-camera result yet. See the first open roadmap task. The archive is historical source. Never use the highest alpha number to select a build.
+Use [Edge 04](control/README.md) for the automatic edge controls and streamed logs. Keep its settings experiments separate from Daily. For the display-only fallback work in [Daily 02](daily/README.md). Preserve the [menu conventions](daily/DESIGN.md). Baseline [007e86c](https://github.com/Aderski47/OpenNX/commit/007e86c5faf2310600731db766d7a040d033d943) derives from Alpha 17. The active trial is experimental, with no on-camera result yet. See the first open roadmap task. The archive is historical source. Never use the highest alpha number to select a build.
 
 - Preserve native startup, touch outside the tab, physical REC, playback, sleep and shutdown. Keep Alpha 19 inert. Avoid startup retries and camera preference writes in Daily.
 - Validate the smallest change offline first. Separate host, simulated ARM and actual camera results. Do not repeat field work already answered by the evidence log.

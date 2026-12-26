@@ -1,5 +1,6 @@
 // OpenNX Cinema. Local X11 display client, little-endian Linux.
 #include <stdint.h>
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -51,10 +52,17 @@ static int setup(void){
  fd=0;out=1;
 #else
  struct sockaddr_un addr={.sun_family=AF_UNIX,.sun_path="/tmp/.X11-unix/X0"};
- fd=out=socket(AF_UNIX,SOCK_STREAM,0);
  struct timeval stall={.tv_sec=2};
- if(fd<0||setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&stall,sizeof stall)||
-    setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&stall,sizeof stall)||connect(fd,(void*)&addr,sizeof(addr)))return 1;
+ // One process. Only wait for connection readiness, never relaunch a failed UI.
+ for(int tries=0;tries<=100;tries++){
+  fd=out=socket(AF_UNIX,SOCK_STREAM,0);
+  if(fd<0||setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&stall,sizeof stall)||
+     setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&stall,sizeof stall))return 1;
+  if(!connect(fd,(void*)&addr,sizeof(addr))){printf("Display ready after %d polls\n",tries);break;}
+  int err=errno;close(fd);
+  if(tries==100||(err!=ENOENT&&err!=ECONNREFUSED)){printf("display errno=%d\n",err);return 1;}
+  usleep(100000);
+ }
 #endif
  uint16_t hello[6]={'l',11};
  sendall(hello,12);
@@ -88,10 +96,15 @@ static void paint(Rect a,int glass){
   for(int i=0;i<rows;i++)for(int j=0;j<a.h;j++){
    U c=px[a.y+a.h-1-j][a.x+start+i];
    int k=(stride/2)*i+j*(bpp/16);
-   if(bpp==32){buf[k]=c;unsigned alpha=glass?(c==tile?0xcf:c==dark?0xb0:c==0x161920?0xdd:0xff):0xff;
-   buf[k+1]=(c>>16)|(alpha<<8); // Optional OSD alpha hint. Text remains opaque.
-}
-   else buf[k]=((c>>8)&0xf800)|((c>>5)&0x7e0)|((c>>3)&31);
+   // Zero alpha outside the glyph. A one-pixel keyline keeps it legible over highlights.
+   unsigned alpha=255;
+   if(glass&&!c){
+    alpha=0;
+    int x=a.x+start+i,y=a.y+a.h-1-j;
+    for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++)
+     if(x+dx>=a.x&&x+dx<a.x+a.w&&y+dy>=a.y&&y+dy<a.y+a.h&&px[y+dy][x+dx])alpha=240;
+   }
+   buf[k]=c;buf[k+1]=(c>>16)|(alpha<<8);
   }
   sendall(buf,bytes);start+=rows;
  }
@@ -146,7 +159,7 @@ static void create(int k,int x,int y,int width,int h,U color){
  if(k>=BADGE)events|=1<<15;
  if(k>=CHIP)events|=(1<<2)|(1<<3);
  U req[]={1|(11<<16),id,root,(480-y-h)|(x<<16),h|(width<<16),1<<16,0,
-          (1<<1)|(1<<9)|(1<<11),0xff000000|color,1,events};
+          (1<<1)|(1<<9)|(1<<11),k>=CHIP?0:0xff000000|color,1,events};
  sendall(req,sizeof req);
  if(k<CHIP){
   U empty[]={shape|(1<<8)|(4<<16),2<<8,id,0};
@@ -170,13 +183,9 @@ static void place(int k,int x,int y,int width,int h,int visible){
 static void draw(int k){
  if(!mapped[k])return;
  Rect a=w[k];
- box(a.x,a.y,a.w,a.h,dark);
- if(k==PANEL){
-  panel();
- }else if(k==CHIP){
-  box(a.x,a.y,3,a.h,amber);label(a.x+15,a.y+18,1,amber,"NX");
- }
- paint(a,k==PANEL&&!solid);
+ box(a.x,a.y,a.w,a.h,0);
+ edge(k==PANEL);
+ paint(a,1);
 }
 static void layout(void){
  int width=wide?800:720,x=(800-width)/2;
@@ -193,7 +202,7 @@ static void layout(void){
   place(i+3,x,y+h*i/3,width,1,grid&&!clean);
  }
  place(6,388,239,24,2,cross&&!clean);place(7,399,228,2,24,cross&&!clean);
- show(CHIP,!menu&&!clean);show(PANEL,menu);
+ show(CHIP,!clean);show(PANEL,!clean);
  for(int i=BADGE;i<N;i++)draw(i);
  printf("%lldms frame=%s width=%d height=%d grid=%d center=%d menu=%d clean=%d\n",
         now()-start,names[ratio],width,h,grid,cross,menu,clean);
@@ -201,15 +210,14 @@ static void layout(void){
 static void tap(unsigned char *r){
  U id=word(r+12);
  if(r[1]!=1||clean)return;
- deadline=now()+6*TICK;
- if(id==w[CHIP].id&&!menu){menu=1;page=HOME;notice=NULL;printf("%lldms NX open\n",now()-start);refresh();}
- else if(id==w[PANEL].id&&menu){
-  int x=half(r+26),y=H-1-half(r+24);
-  if(x>=W||y<0||y>=H)return;
-  printf("%lldms tap page=%d x=%d y=%d\n",now()-start,page,x,y);
-  action(x,y);
-  printf("state page=%d menu=%d solid=%d exit=%d\n",page,menu,solid,done);
- }else return;
+ if(id!=w[CHIP].id&&id!=w[PANEL].id)return;
+ int x=half(r+26),y=H-1-half(r+24);
+ if(x>=W||y<0||y>=H)return;
+ int side=id==w[PANEL].id;
+ printf("%lldms tap page=%d edge=%d row=%d x=%d y=%d\n",now()-start,page,side,y/STEP,x,y);
+ action(side,y/STEP);
+ printf("state page=%d exit=%d\n",page,done);
+ if(done)return;
  layout();
 }
 int main(void){
@@ -221,23 +229,28 @@ int main(void){
  setbuf(stdout,NULL);
  puts("ARM running, connecting display");
  clearReadings();
+ long long begin=now();
  int rc=init();printf("display rc=%d depth=%d bpp=%d requestLimit=%d\n",rc,depth,bpp,limit);if(rc)return rc;
  for(int i=0;i<8;i++)create(i,0,0,2,2,i<2||i>=6?amber:muted);
  create(BADGE,298,6,204,34,dark);
- create(CHIP,X,Y,58,58,dark);
- create(PANEL,0,0,W,H,dark);
+ create(CHIP,0,Y,W,H,0);
+ create(PANEL,800-W,Y,W,H,0);
  U sync[]={43|(1<<16)};sendall(sync,sizeof sync);unsigned char r[32];
  if(!reply(r))return 8;puts("windows ready");
- start=now();layout();printf("NX tab requested x=8 y=60 size=58x58\n");
- long long next=start,end=start+90*TICK;
+ start=now();layout();printf("Edge icons mapped request at %lldms\n",now()-begin);
+ long long next=start,end=start+90*TICK,readAt=start+TICK;
  int events=0;
  while(!done&&now()<end&&events<4096){
-  if((menu||clean)&&now()>=deadline){menu=clean=0;printf("idle return\n");layout();}
+  if((menu||clean)&&now()>=deadline){menu=clean=page=0;printf("idle return\n");layout();}
+  if(readAt&&now()>=readAt){
+   readAt=0;if(!menu&&!clean){refresh();draw(CHIP);}
+  }
   if(now()>=next){
    printf("%lldms heartbeat events=%d menu=%d page=%d\n",now()-start,events,menu,page);
    next=now()+5*TICK;
   }
   long long until=next<end?next:end;
+  if(readAt&&readAt<until)until=readAt;
   if((menu||clean)&&deadline<until)until=deadline;
   int wait=until-now();if(wait<=0)continue;
   struct pollfd p={fd,POLLIN,0};int n=poll(&p,1,wait);
@@ -249,7 +262,7 @@ int main(void){
   if(type==15)printf("%lldms window=%u visibility=%u\n",now()-start,word(r+4)-base-2,r[8]);
   if(type==17){puts("window destroyed");return 9;}
   if(type==19||type==18)printf("%lldms mapped=%d window=%u\n",now()-start,type==19,word(r+8)-base-2);
-  if(type==4)tap(r);
+  if(type==4){readAt=0;tap(r);}
   if(type==5)printf("%lldms released window=%u\n",now()-start,word(r+12)-base-2);
   if(type==12&&!half(r+16))printf("%lldms expose window=%u\n",now()-start,word(r+4)-base-2);
   if(type==12&&!half(r+16))for(int i=BADGE;i<N;i++)if(word(r+4)==w[i].id)draw(i);

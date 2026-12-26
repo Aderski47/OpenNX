@@ -27,3 +27,9 @@ The operator fixed screen brightness in Samsung settings. The native histogram d
 ## Add a result
 
 Append the date, build commit, firmware, test method, observed result, unknowns and next decision. State whether evidence came from a host test, ARM simulation, camera observation, log or original file. Contradictions stay visible until resolved. Use the [hardware template](../.github/ISSUE_TEMPLATE/hardware.md) for field reports. Never publish raw logs, identifiers or media.
+
+## Edge 04 handoff
+
+Control 03 hardware log recorded a fixed eight-second launcher delay, then a mapped tab event 16 ms after the display timer started. The operator requested icons visible without a tap. Manual and Program preference readbacks matched. The process timed out at 180 seconds with exit 0. This does not verify optical exposure or physical power-off.
+
+Edge 04 removes the wait and tab. Mock ARM tests covered deferred display availability, absent and denied endpoints, two edge windows, zero-alpha background, untouched center, selection, cancellation, stale and failed commands, hide and exit. The host launcher test verified one-session logging. Real startup timing, stacking and zero-alpha LCD output remain open.

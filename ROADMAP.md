@@ -2,7 +2,7 @@
 
 Updated 2026-12-26 · [Evidence](docs/EVIDENCE.md) · [Development handoff](AGENTS.md)
 
-[Control 03](control/README.md) is the active full-screen control experiment. Check its launch trace, exit behavior and saved mode/shutter against native values before extending camera writes. Daily remains the fallback.
+[Edge 04](control/README.md) is the active edge control experiment. Check its launch trace, exit behavior and saved mode/shutter against native values before extending camera writes. Daily remains the fallback.
 
 ## Now · Make Daily predictable
 

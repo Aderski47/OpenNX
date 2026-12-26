@@ -5,15 +5,15 @@ import subprocess, time
 src=Path(__file__).with_name('autoexec.sh').read_text()
 with TemporaryDirectory() as folder:
     card=Path(folder)
-    log=card/'CONTROL03.LOG'
-    script=src.replace('d=/mnt/mmc/OPENNX','d="$PWD"').replace('sleep 8','sleep 0')
+    log=card/'EDGE04.LOG'
+    script=src.replace('d=/mnt/mmc/OPENNX','d="$PWD"')
     assert '/mnt/mmc' not in script
     def run():
         subprocess.run(['dash','-c',script],cwd=card,check=True,timeout=3)
         time.sleep(.08)
     run()
     assert not log.exists()
-    (card/'CONTROL03.TXT').touch()
+    (card/'EDGE04.TXT').touch()
     (card/'DISABLE.TXT').touch()
     run()
     assert not log.exists()

@@ -47,13 +47,16 @@ def run(case,width=720):
   for i in range(11):
    a=req(1)
    assert s.unpack_from('<I',a,4)[0]==0x400002+i
+   if i>=9:
+    assert s.unpack_from('<4H',a,12)==(54,0 if i==9 else 728,372,72)
+    assert s.unpack_from('<I',a,32)[0]==0
    if i<9:assert req(129)==s.pack('<4I',129+256+4*65536,512,0x400002+i,0)
   req(43)
   if case=='error':
    send(bytes([0,2])+bytes(30));return finish(8)
   send(bytes([1])+bytes(31))
   import threading
-  seen=set();dims={};frames=[];errors=[]
+  seen=set();dims={};frames={9:[],10:[]};errors=[]
   def consume():
    try:
     while True:
@@ -66,9 +69,9 @@ def run(case,width=720):
      elif h[0]==12:dims[k]=s.unpack_from('<4I',v,12)
      elif h[0]==72:
       assert len(v)<=16384
-      if k==10:
-       if s.unpack_from('<H',v,18)[0]==0:frames.append(bytearray())
-       frames[-1].extend(v[24:])
+      if k in frames:
+       if s.unpack_from('<H',v,18)[0]==0:frames[k].append(bytearray())
+       frames[k][-1].extend(v[24:])
      else:raise ValueError(h)
    except Exception as e:errors.append(e)
   thread=threading.Thread(target=consume,daemon=True);thread.start()
@@ -77,36 +80,39 @@ def run(case,width=720):
     if fn():return
     time.sleep(.01)
    raise AssertionError((seen,dims,errors))
-  wait(lambda:seen=={9})
-  def tap(x,y,name=None,closed=False):
-   k=9 if x<0 else 10
-   count=len(frames)
-   send(s.pack('<BB10xI8xHH4x',4,1,0x400002+k,10 if k==9 else 479-y,10 if k==9 else x))
-   if closed:return
-   wait(lambda:len(frames)>count and len(frames[-1])==800*480*4)
-   if name and len(sys.argv)>2 and case=='hud':
-    from PIL import Image
-    im=Image.frombytes('RGBA',(480,800),bytes(frames[-1]),'raw','BGRA').transpose(Image.Transpose.ROTATE_90)
-    im.save(sys.argv[2]+name+'.png')
-  tap(-1,0,'Home')
-  assert 207 in frames[-1][3::4] and 255 in frames[-1][3::4]
-  tap(330,150,'Shutter');tap(315,134,'Review');tap(670,40)
-  tap(350,140);tap(300,120);tap(100,425,'Result')
-  if case in ('FAIL','STALE'):
-   tap(700,42,closed=True)
-   assert p.wait(timeout=4)==0
-   log=p.stderr.read().decode()
-   assert 'saved match=0' in log and 'Unconfirmed' in log and 'Saved value matches' not in log
-   print(case,'readback handled');return
-  tap(100,140);tap(80,150);tap(100,425)
-  tap(610,280);tap(80,130);tap(360,130);tap(720,44)
-  tap(230,425);assert set(frames[-1][3::4])=={255}
-  tap(680,425,closed=True);wait(lambda:9 in seen and 10 not in seen)
-  tap(-1,0);tap(715,42,closed=True)
+  size=372*72*4
+  wait(lambda:seen=={9,10} and len(frames[9])>=2 and len(frames[9][-1])==size)
+  assert not errors
+  from PIL import Image
+  def capture():
+   im=Image.new('RGBA',(800,480))
+   for k in frames:
+    raw=bytes(frames[k][-1])
+    assert set(raw[3::4])=={0,240,255}
+    strip=Image.frombytes('RGBA',(372,72),raw,'raw','BGRA').transpose(Image.Transpose.ROTATE_90)
+    im.paste(strip,(0 if k==9 else 728,54))
+   assert im.crop((72,0,728,480)).getbbox() is None
+   return im
+  if case=='hud' and len(sys.argv)>2:capture().save(sys.argv[2]+'Home.png')
+  def tap(k,row,close=False):
+   count=len(frames[10])
+   send(s.pack('<BB10xI8xHH4x',4,1,0x400002+k,371-(row*62+31),36))
+   if not close:wait(lambda:len(frames[10])>count and len(frames[10][-1])==size)
+  tap(9,1);tap(9,1);tap(9,5)
+  tap(9,1);tap(9,1);tap(9,3)
+  if case=='hud':
+   tap(9,5);tap(9,0);tap(9,0);tap(9,3);tap(9,5)
+   tap(10,0);tap(10,1)
+   assert seen=={0,1,2,3,4,5,9,10}
+   tap(10,4,True);wait(lambda:not seen);wait(lambda:9 in seen and 10 in seen)
+   tap(9,0);wait(lambda:len(frames[9])>15)
+  tap(10,5);tap(9,3,True)
   assert p.wait(timeout=4)==0
   thread.join(1)
   log=p.stderr.read().decode()
   assert not errors and 'exitTapped=1' in log,errors
-  assert log.count('confirmed request=')==2 and log.count('saved match=1')==2,log
-  print('Full glass dashboard, cancel, confirmations, saved readbacks, guides and exit passed')
+  if case=='hud':
+   assert log.count('confirmed request=')==2 and log.count('saved match=1')==2,log
+  else:assert 'saved match=0' in log and 'Unconfirmed' in log
+  print(case,'edge checks passed')
 for case in ('disconnect','partial','stall','absent','old','error','STALE','FAIL','hud'):run(case)
